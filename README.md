@@ -150,8 +150,9 @@ with wider intervals.
 `gap`, `speed` and `car_ahead` are for analysis. **If your model is trained with them, say so**, since the examples are not.
 
 `expert` has little variation in the actions (standard deviation 0.38 m/s²). In `noise`, strong noise is added to the actions while driving
-(2.06 m/s² in total). Nobody would drive like this on a real road, so two questions are open: how to get a positive effect from `expert` alone, or from `expert` with
-only a few drives of `noise`. If you mix them, report the share.
+(2.06 m/s² in total). Nobody would drive like this on a real road, so an open question is how to get a positive effect from `expert` alone.
+A few drives of `noise` are not enough: in our simulator, the effect of our models (three frames and previous actions) is still reversed after one step when half of the drives contain it.
+Noise of 0.86 m/s² in every drive is enough, 0.43 m/s² is not. If you mix `expert` and `noise`, report the share.
 
 ### Test states
 
