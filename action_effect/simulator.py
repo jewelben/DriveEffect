@@ -73,7 +73,7 @@ def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=Tru
     imagine(images, past_actions, actions)  [3, 32, 512] uint8, [2, 2], [25, steps, 2] -> [25, steps, d]
         images are 0.5 s apart, oldest first, and images[-1] is now. past_actions were taken between them. actions are 25
         alternatives for the next steps: [..., 0] acceleration (m/s^2) and [..., 1] steering (rad), each held for 0.5 s. The result is the imagined
-        latent after each step, in the space of encode. A model that generates images returns encode of its images.
+        latent after each step, in the space of encode. For a model that generates images, use evaluate_images.
 
     steps can be 1, 5 and 10. states below 300 gives a quick look with wider intervals. Run check_wrapper first: a wrong order or unit
     of the actions still gives plausible effects.

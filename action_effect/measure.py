@@ -17,6 +17,7 @@ class Effect:
     lowest_ceiling: float
     pairs: int
     drives: int
+    measurable: float | None = None  # share of the pairs in which the gap was found, only for generated images
 
     @property
     def readable(self):
@@ -25,6 +26,8 @@ class Effect:
 
     @property
     def verdict(self):
+        if self.measurable is not None and self.measurable < 0.9:
+            return f"not interpreted: the gap was found for only {self.measurable:.0%} of the changed actions (at least 90% needed)"
         if self.readable is False:
             return f"not interpreted: only {self.ceiling:.2f} of the true effect can be read from real later images (at least {self.lowest_ceiling} needed)"
         low, high = self.interval

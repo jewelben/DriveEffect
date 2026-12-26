@@ -21,7 +21,7 @@ It accompanies the paper *Reversed Action Effects in Driving World Models*.
 | You have | Use | Needs |
 |---|---|---|
 | a model trained on any driving data | [`action_effect_ratio`](#1-any-model-any-data) | true, imagined and real changes as arrays |
-| a method you want to train and compare | [`evaluate`](#2-train-and-test-in-our-simulator) | our images, one GPU |
+| a method you want to train and compare | [`evaluate`](#2-train-and-test-in-our-simulator), or [`evaluate_images`](#models-that-generate-images) if it generates images | our images, one GPU |
 | a dataset, and no model yet | [`check_table`](#3-check-a-dataset-before-training) | gap and speed for each moment |
 
 ## Install
@@ -113,10 +113,35 @@ So it does not reliably find a wrong unit or missing past actions. Compare these
 If one and five steps disagree, the model learned the effect of a single action but loses it when it continues from its own
 predictions. Report both.
 
-A model that generates images returns `encode` of its images. A model that sees one image uses `images[-1]` only.
+A model that sees one image uses `images[-1]` only.
 
 **This test is only for models that were trained on our images.** They are simple drawings from above, which a model trained on
 camera images has never seen. For such a model, use part 1.
+
+### Models that generate images
+
+They need no `encode`, no latents and no fitted reader. The gap is measured in the generated image itself:
+
+```python
+from action_effect import evaluate_images
+
+def generate(images, past_actions, actions, draw):
+    # the first three as in imagine. draw: use it as the seed of your random noise,
+    # and use the SAME noise for all 25 actions
+    ...                                        # -> [25, steps, 32, 512], gray values from 0 to 255
+
+for steps, effect in evaluate_images(generate, draws=8).items():
+    print(steps, effect)
+```
+
+- **The same noise for all actions matters.** The true change after one step is about half a pixel, so differences between random images would hide it.
+- The gap is averaged over the draws. A model without random noise can use `draws=1`.
+- On the real later images, the measured effect is 0.99 to 1.02 times the true one.
+- A gap that jumps by more than 8 m in one step belongs to another car and is left out. If the gap is found for less than 90% of the changed
+  actions, the effect is not interpreted.
+
+`measure_gap(images)` gives the gap (m) and the position across the road (m) for any image of our simulator. It relies on how our images are drawn, so
+it does not work for camera images.
 
 ### Example models
 
@@ -129,8 +154,23 @@ camera images has never seen. For such a model, use part 1.
 | expert | three, and the actions between them | −15.38 | −2.82 |
 | expert with noise on the actions | three, and the actions between them | **0.57** | **0.58** |
 
-The paper reports means over several seeds, with intervals over seeds. The intervals of this tool cover the test drives of a single
-model instead, so they are not comparable. To compare two methods, train each with several seeds.
+The intervals of this tool cover the test drives of a single model.
+
+### Compare your method with the paper
+
+The paper trains each setting with several seeds. These are the means, with 95% intervals over the seeds:
+
+| Training data | Images the model sees | Seeds | After 0.5 s | After 2.5 s |
+|---|---|---|---|---|
+| expert | one | 8 | −14.2 ± 3.1 | −2.40 ± 0.37 |
+| expert | three | 5 | −10.3 ± 1.5 | −2.24 ± 0.26 |
+| expert | three, and the actions between them | 5 | −13.6 ± 2.2 | −2.49 ± 0.33 |
+| expert with noise | one | 8 | −0.17 ± 0.05 | −0.03 ± 0.01 |
+| expert with noise | three | 5 | 0.37 ± 0.13 | 0.17 ± 0.03 |
+| expert with noise | three, and the actions between them | 5 | **0.58 ± 0.13** | **0.62 ± 0.04** |
+
+For a fair comparison, train your method with at least three seeds on the same `transitions`, take the interval over the seeds, and name the training data.
+Our models are trained on data of their own for each seed, whereas this tool contains the data of one seed.
 
 A full test needs about five minutes per example model on 12 CPU cores, or `--device cuda`. `evaluate(model, states=60)` is a quick look
 with wider intervals.
