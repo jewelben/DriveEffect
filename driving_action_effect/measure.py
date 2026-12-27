@@ -1,10 +1,21 @@
 """The action-effect ratio (AER): the effect of an action that a world model imagines, divided by the true effect."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 RESAMPLES = 2000
 LOWEST_CEILING = {1: 0.5, 5: 0.7}  # the limits of the paper, by number of steps
+
+
+def judged(interval, ceiling, lowest_ceiling, measurable):
+    """What an effect with this interval means, in words."""
+    if measurable is not None and measurable < 0.9:
+        return f"not interpreted: the gap was found for only {measurable:.0%} of the changed actions (at least 90% needed)"
+    if ceiling is not None and ceiling < lowest_ceiling:
+        return f"not interpreted: only {ceiling:.2f} of the true effect can be read from real later images (at least {lowest_ceiling} needed)"
+    low, high = interval
+    text = "reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign"
+    return text if ceiling is not None else text + " (not checked against real later images)"
 
 
 @dataclass(frozen=True)
@@ -18,6 +29,7 @@ class Effect:
     pairs: int
     drives: int
     measurable: float | None = None  # share of the pairs in which the gap was found, only for generated images
+    points: tuple | None = field(default=None, repr=False, compare=False)  # (true changes, imagined changes), for the figure
 
     @property
     def readable(self):
@@ -26,13 +38,7 @@ class Effect:
 
     @property
     def verdict(self):
-        if self.measurable is not None and self.measurable < 0.9:
-            return f"not interpreted: the gap was found for only {self.measurable:.0%} of the changed actions (at least 90% needed)"
-        if self.readable is False:
-            return f"not interpreted: only {self.ceiling:.2f} of the true effect can be read from real later images (at least {self.lowest_ceiling} needed)"
-        low, high = self.interval
-        text = "reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign"
-        return text if self.readable else text + " (not checked against real later images)"
+        return judged(self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
 
     def __str__(self):
         ceiling = "" if self.ceiling is None else f", ceiling {self.ceiling:.2f}"
@@ -94,7 +100,7 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
         lowest_ceiling = LOWEST_CEILING[1 if steps == 1 else 5]
     changed = a != 0
     return Effect(float(a @ b / (a @ a)), resampled(a * b, a * a, group), float((np.sign(b) == np.sign(a))[changed].mean()),
-                  ceiling, lowest_ceiling, int(keep.sum()), int(group.max() + 1))
+                  ceiling, lowest_ceiling, int(keep.sum()), int(group.max() + 1), points=(a, b))
 
 
 def true_gap_change(acceleration_change, seconds):

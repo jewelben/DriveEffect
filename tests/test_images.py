@@ -1,16 +1,13 @@
-"""The gap measured in images. The first tests draw their own images, the others need the downloaded data."""
+"""The gap measured in images. The first tests draw their own images, the others need the data in a folder (ACTION_EFFECT_DATA)."""
+import os
+
 import numpy as np
 import pytest
 
-from action_effect import evaluate_images, load_test, measure_gap
-from action_effect.images import EGO, compared, followed
-from action_effect.simulator import data_folder
+from driving_action_effect import evaluate_images, load_test, measure_gap
+from driving_action_effect.images import EGO, compared, followed
 
-try:
-    data_folder()
-    DATA = True
-except FileNotFoundError:
-    DATA = False
+DATA = bool(os.environ.get("ACTION_EFFECT_DATA"))
 
 
 def drawn(gap, lane=1, ahead=True):

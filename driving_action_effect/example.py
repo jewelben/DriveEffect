@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from .simulator import REFERENCE, data_folder
+from .simulator import REFERENCE, data_file
 
 DIM = 192
 
@@ -144,5 +144,5 @@ def example_model(name, data=None, device="cpu"):
     if name not in REFERENCE:
         raise ValueError(f"name must be one of {list(REFERENCE)}")
     model = LeWorldModel(3 if name.endswith("three-frames") else 1, device)
-    model.load_state_dict(load_file(data_folder(data) / f"models/{name}.safetensors"))
+    model.load_state_dict(load_file(data_file(f"models/{name}.safetensors", data)))
     return model

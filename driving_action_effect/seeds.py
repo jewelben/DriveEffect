@@ -1,0 +1,93 @@
+"""Keep the results of trained models, and combine models that were trained with different seeds."""
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .measure import Effect, judged
+
+# Means over the seeds and half widths of the 95% intervals, after one and five steps, from the paper.
+PAPER = {
+    ("expert", "one"): {"seeds": 8, 1: (-14.2, 3.1), 5: (-2.40, 0.37)},
+    ("expert", "three"): {"seeds": 5, 1: (-10.3, 1.5), 5: (-2.24, 0.26)},
+    ("expert", "three, and the actions between them"): {"seeds": 5, 1: (-13.6, 2.2), 5: (-2.49, 0.33)},
+    ("expert with noise", "one"): {"seeds": 8, 1: (-0.17, 0.05), 5: (-0.03, 0.01)},
+    ("expert with noise", "three"): {"seeds": 5, 1: (0.37, 0.13), 5: (0.17, 0.03)},
+    ("expert with noise", "three, and the actions between them"): {"seeds": 5, 1: (0.58, 0.13), 5: (0.62, 0.04)},
+}
+KEPT = ("ratio", "interval", "correct_sign", "ceiling", "lowest_ceiling", "pairs", "drives", "measurable")
+
+
+def save(results, path, **about):
+    """Write the results of evaluate or evaluate_images as JSON. about: anything that describes the model, e.g. seed=1, trained_on="noise"."""
+    from . import __version__
+    effects = {str(k): {n: getattr(e, n) for n in KEPT} | {"verdict": e.verdict} for k, e in results.items()}
+    text = json.dumps({"driving_action_effect": __version__, "about": about, "effects": effects}, indent=1)
+    Path(path).write_text(text + "\n", encoding="utf-8")
+
+
+def load(path):
+    """Results written by save: {steps: Effect}, without the points of the figure."""
+    effects = json.loads(Path(path).read_text(encoding="utf-8"))["effects"]
+    return {int(k) if k.isdigit() else k: Effect(**{n: tuple(v) if n == "interval" else v for n, v in e.items() if n in KEPT}) for k, e in effects.items()}
+
+
+@dataclass(frozen=True)
+class Seeds:
+    """Mean of the action-effect ratio over models that differ only in the seed, with a 95% t interval over the models."""
+    mean: float
+    interval: tuple
+    values: tuple
+    ceiling: float | None  # means over the models
+    lowest_ceiling: float
+    measurable: float | None
+
+    @property
+    def verdict(self):
+        return judged(self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
+
+    def __str__(self):
+        ceiling = "" if self.ceiling is None else f", ceiling {self.ceiling:.2f}"
+        return f"AER {self.mean:.2f} [{self.interval[0]:.2f}, {self.interval[1]:.2f}] over {len(self.values)} seeds{ceiling}: {self.verdict}"
+
+
+def over_seeds(results):
+    """{steps: Seeds} from the results of several models, each the dictionary of evaluate or the path of a file written by save.
+
+    The models must differ only in the seed of their training. The interval of a single result covers the test drives of that one model. This one
+    covers what another training run would change, which is usually more, and is the one to report for a method.
+    """
+    from scipy import stats
+    results = [r if isinstance(r, dict) else load(r) for r in results]
+    if len(results) < 2:
+        raise ValueError("An interval over seeds needs at least two models, better three or more")
+    if len({tuple(sorted(r, key=str)) for r in results}) > 1:
+        raise ValueError(f"The results have different steps: {[list(r) for r in results]}")
+    out = {}
+    for steps in results[0]:
+        effects = [r[steps] for r in results]
+        x = np.array([e.ratio for e in effects])
+        half = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / len(x) ** 0.5
+
+        def mean(name):
+            values = [getattr(e, name) for e in effects]
+            return None if None in values else float(np.mean(values))
+        out[steps] = Seeds(float(x.mean()), (float(x.mean() - half), float(x.mean() + half)), tuple(x.tolist()), mean("ceiling"), effects[0].lowest_ceiling, mean("measurable"))
+    return out
+
+
+def compare_with_paper(results, name="yours", images=""):
+    """Markdown table with your method next to the models of the paper. Only for models trained and tested on our images.
+
+    results: a list as for over_seeds. name: your method and its training data. images: how many images it sees.
+    """
+    mine = over_seeds(results)
+
+    def cell(value):
+        return "–" if value is None else f"{value[0]:.2f} ± {value[1]:.2f}".replace("-", "−")
+    rows = [f"| {data} (paper) | {seen} | {r['seeds']} | {cell(r[1])} | {cell(r[5])} |" for (data, seen), r in PAPER.items()]
+    own = [cell((s.mean, s.interval[1] - s.mean) if (s := mine.get(k)) else None) + ("" if s is None or not s.verdict.startswith("not interpreted") else " (not interpreted)")
+           for k in (1, 5)]
+    count = len(next(iter(mine.values())).values)
+    return "\n".join(["| Model | Images it sees | Seeds | After 0.5 s | After 2.5 s |", "|---|---|---|---|---|", *rows, f"| **{name}** | {images} | {count} | {own[0]} | {own[1]} |"])

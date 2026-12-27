@@ -1,11 +1,11 @@
-# action-effect
+# driving-action-effect
 
 **Does your world model know that braking opens the gap to the car ahead?**
 
 World models trained on expert driving can learn the opposite. An expert brakes when the gap is closing, so in the data braking goes
 together with a shrinking gap. A model that cannot see the closing speed then imagines that braking *causes* the gap to shrink.
 
-This tool measures one number, the **action-effect ratio (AER)**: the effect of an action that the model imagines, divided by the true effect.
+This tool tests **driving world models**. It measures one number, the **action-effect ratio (AER)**: the effect of an action that the model imagines, divided by the true effect.
 
 | AER | Meaning |
 |---|---|
@@ -27,7 +27,7 @@ It accompanies the paper *Reversed Action Effects in Driving World Models*.
 ## Install
 
 ```bash
-git clone https://github.com/jewelben/action-effect && cd action-effect
+git clone https://github.com/jewelben/driving-action-effect && cd driving-action-effect
 pip install .              # NumPy and scikit-learn
 pip install ".[examples]"  # also PyTorch, for the example models
 ```
@@ -38,7 +38,7 @@ This is the part for large video models, or any model trained on other data. Cha
 imagine the result, and read the gap from what it imagines.
 
 ```python
-from action_effect import action_effect_ratio, true_gap_change
+from driving_action_effect import action_effect_ratio, true_gap_change
 
 # gap_original, gap_changed: gap (m) read from the two imagined futures of each moment, [n]
 # drive: which drive each moment comes from, [n]
@@ -74,7 +74,7 @@ coefficients for the effect on other agents.
 Train your model on our images, then wrap it in two functions:
 
 ```python
-from action_effect import check_wrapper, evaluate, training_images
+from driving_action_effect import check_wrapper, evaluate, training_images
 
 data = training_images("expert")               # or "noise"
 
@@ -123,7 +123,7 @@ camera images has never seen. For such a model, use part 1.
 They need no `encode`, no latents and no fitted reader. The gap is measured in the generated image itself:
 
 ```python
-from action_effect import evaluate_images
+from driving_action_effect import evaluate_images
 
 def generate(images, past_actions, actions, draw):
     # the first three as in imagine. draw: use it as the seed of your random noise,
@@ -145,7 +145,7 @@ it does not work for camera images.
 
 ### Example models
 
-`python -m action_effect examples` tests the four models that come with the data, each trained with one seed:
+`python -m driving_action_effect examples` tests the four models that come with the data, each trained with one seed:
 
 | Training data | Images the model sees | After 0.5 s | After 2.5 s |
 |---|---|---|---|
@@ -202,12 +202,12 @@ steps, and 5,000 images with known gaps to fit the reader. Do not train on them.
 ## 3. Check a dataset before training
 
 ```python
-from action_effect import check_table
+from driving_action_effect import check_table
 
 print(check_table(gap, speed, drive, car_ahead, seconds=0.5))
 ```
 
-or `python -m action_effect dataset drives.csv` with these columns:
+or `python -m driving_action_effect dataset drives.csv` with these columns:
 
 - one row every `seconds`, in order within each `drive`. About 0.5 s works well
 - `gap` in m, and NaN (empty in the file) without a car ahead, not 0

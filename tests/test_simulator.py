@@ -1,13 +1,12 @@
-"""Known answers in the simulator. Needs the downloaded data (ACTION_EFFECT_DATA), otherwise skipped."""
+"""Known answers in the simulator. Needs the data in a folder (ACTION_EFFECT_DATA), otherwise skipped: a test never downloads them."""
+import os
+
 import numpy as np
 import pytest
 
-from action_effect import check_wrapper, evaluate, load_test, training_images
-from action_effect.simulator import data_folder
+from driving_action_effect import check_wrapper, evaluate, load_test, training_images
 
-try:
-    data_folder()
-except FileNotFoundError:
+if not os.environ.get("ACTION_EFFECT_DATA"):
     pytest.skip("no data", allow_module_level=True)
 
 

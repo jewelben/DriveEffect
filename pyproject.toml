@@ -3,18 +3,22 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "action-effect"
-version = "0.1.0"
-description = "Does a world model learn the correct effect of an action?"
+name = "driving-action-effect"
+version = "0.2.0"
+description = "Does a driving world model learn the correct effect of an action?"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE*"]
-dependencies = ["numpy", "scikit-learn"]
+dependencies = ["numpy", "scipy", "scikit-learn", "huggingface_hub>=0.23"]
 
 [project.optional-dependencies]
 examples = ["torch", "safetensors"]
-test = ["pytest"]
+plot = ["matplotlib"]
+test = ["pytest", "matplotlib"]
 
 [tool.setuptools]
-packages = ["action_effect"]
+packages = ["driving_action_effect"]
+
+[tool.setuptools.package-data]
+driving_action_effect = ["demo-*.csv"]

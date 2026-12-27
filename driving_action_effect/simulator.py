@@ -15,24 +15,39 @@ REFERENCE = {
 }
 
 
-def data_folder(data=None):
-    folder = Path(data or os.environ.get("ACTION_EFFECT_DATA", "data"))
-    if not folder.is_dir():
-        raise FileNotFoundError(f"No data in {folder.absolute()}. Download them (see README) and give the folder as data=... or in ACTION_EFFECT_DATA")
-    return folder
+REPOSITORY, REVISION = "jewelben/action-effect", "33c59611b19d19161808a77585c9436fd35dc1aa"  # a fixed version, so that results stay comparable
+MEGABYTES = {"test.npz": 274, "images.npy": 1702, "drives.npz": 2}  # and 72 for each example model
+
+
+def data_file(name, data=None):
+    """Path of one data file: in the folder `data`, in ACTION_EFFECT_DATA or in ./data. Otherwise it is downloaded once from Hugging Face."""
+    folder = data or os.environ.get("ACTION_EFFECT_DATA")
+    if not folder and (Path("data") / name).is_file():
+        folder = "data"
+    if folder:
+        path = Path(folder) / name
+        if not path.is_file():
+            raise FileNotFoundError(f"No {name} in {Path(folder).absolute()}. Without data=... and ACTION_EFFECT_DATA, it is downloaded automatically")
+        return path
+    from huggingface_hub import hf_hub_download, try_to_load_from_cache
+    which = {"repo_id": REPOSITORY, "filename": name, "repo_type": "dataset", "revision": REVISION}
+    if not isinstance(try_to_load_from_cache(**which), str):
+        print(f"Downloading {name} ({MEGABYTES.get(Path(name).name, 72)} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
+    return Path(hf_hub_download(**which))
 
 
 def load_test(data=None):
     """The 300 test states as a dictionary of arrays (see README)."""
-    with np.load(data_folder(data) / "test.npz", allow_pickle=False) as f:
+    with np.load(data_file("test.npz", data), allow_pickle=False) as f:
         return {k: f[k] for k in f.files}
 
 
 def training_images(name, data=None):
     """Training drives, name "expert" or "noise", as a dictionary of arrays (see README). The images stay on disk until they are used."""
-    folder = data_folder(data) / "train" / name
-    with np.load(folder / "drives.npz", allow_pickle=False) as f:
-        return {"images": np.load(folder / "images.npy", mmap_mode="r"), **{k: f[k] for k in f.files}}
+    if name not in ("expert", "noise"):
+        raise ValueError(f'name must be "expert" or "noise", got {name!r}')
+    with np.load(data_file(f"train/{name}/drives.npz", data), allow_pickle=False) as f:
+        return {"images": np.load(data_file(f"train/{name}/images.npy", data), mmap_mode="r"), **{k: f[k] for k in f.files}}
 
 
 def latents_of(model, images, batch):
