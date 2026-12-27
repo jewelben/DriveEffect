@@ -101,7 +101,7 @@ def compared(true, read, drive, steps):
     return replace(effect, measurable=float((enough & pairs).sum() / pairs.sum()))
 
 
-def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, progress=True):
+def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, progress=True, batch=None):
     """Action-effect ratio of a model that generates images: {steps: Effect}. No latents and no reader are needed.
 
     generate(images, past_actions, actions, draw)  [3, 32, 512] uint8, [2, 2], [25, steps, 2], number -> [25, steps, 32, 512]
@@ -110,6 +110,9 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
         so differences between random images would hide it. The gaps of all draws are averaged.
 
     Models without random noise can use draws=1.
+
+    batch: give this many test states at once, which is much faster on a GPU. All inputs of generate then have the states as their first
+    axis, and the result is [states, 25, steps, 32, 512].
     """
     test = load_test(data)
     known = test["steps"].tolist()
@@ -119,14 +122,17 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
     chosen = np.unique(np.linspace(0, len(test["images"]) - 1, states).astype(int))
     now = measure_gap(test["images"][chosen, -1])[0]
     read = np.full((len(chosen), 25, draws, last), np.nan)
-    for n, i in enumerate(chosen):
+    for n in range(0, len(chosen), batch or 1):
+        i = chosen[n:n + batch] if batch else chosen[n]
+        shape = (*np.shape(i), 25, last, 32, 512)
         for d in range(draws):
-            images = np.asarray(generate(test["images"][i], test["past_actions"][i], test["actions"][i, :, :last], d))
-            if images.shape != (25, last, 32, 512):
-                raise ValueError(f"generate must return [25, {last}, 32, 512], got {images.shape}")
-            read[n, :, d] = measure_gap(images.reshape(-1, 32, 512))[0].reshape(25, last)
-        if progress and (n + 1) % 50 == 0:
-            print(f"{n + 1} of {len(chosen)} test states", flush=True)
+            images = np.asarray(generate(test["images"][i], test["past_actions"][i], test["actions"][i][..., :last, :], d))
+            if images.shape != shape:
+                raise ValueError(f"generate must return {list(shape)}, got {images.shape}")
+            read[n:n + (batch or 1), :, d] = measure_gap(images.reshape(-1, 32, 512))[0].reshape(-1, 25, last)
+        done = min(n + (batch or 1), len(chosen))
+        if progress and done // 50 > n // 50:
+            print(f"{done} of {len(chosen)} test states", flush=True)
     read = followed(read, now[:, None, None])
     later = test["later_images"][chosen][:, :, at]
     real = measure_gap(later.reshape(-1, 32, 512))[0].reshape(len(chosen), 25, 1, len(steps))

@@ -14,9 +14,11 @@ REFERENCE = {
     "expert-three-frames": {1: -15.38, 5: -2.82}, "noise-three-frames": {1: 0.57, 5: 0.58},
 }
 
+# The same for the two example models that generate images.
+REFERENCE_IMAGES = {"image-expert-one-frame": {}, "image-noise-three-frames": {}}
 
 REPOSITORY, REVISION = "jewelben/driving-action-effect", "33c59611b19d19161808a77585c9436fd35dc1aa"  # a fixed version, so that results stay comparable
-MEGABYTES = {"test.npz": 274, "images.npy": 1702, "drives.npz": 2}  # and 72 for each example model
+MEGABYTES = {"test.npz": 274, "images.npy": 1702, "drives.npz": 2}
 
 
 def data_file(name, data=None):
@@ -30,10 +32,16 @@ def data_file(name, data=None):
             raise FileNotFoundError(f"No {name} in {Path(folder).absolute()}. Without data=... and ACTION_EFFECT_DATA, it is downloaded automatically")
         return path
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
+    from huggingface_hub.errors import GatedRepoError
     which = {"repo_id": REPOSITORY, "filename": name, "repo_type": "dataset", "revision": REVISION}
     if not isinstance(try_to_load_from_cache(**which), str):
-        print(f"Downloading {name} ({MEGABYTES.get(Path(name).name, 72)} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
-    return Path(hf_hub_download(**which))
+        size = MEGABYTES.get(Path(name).name, 45 if "image-" in name else 72)
+        print(f"Downloading {name} ({size} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
+    try:
+        return Path(hf_hub_download(**which))
+    except GatedRepoError as e:
+        raise PermissionError(f"The data need a free Hugging Face account. Accept the terms once on https://huggingface.co/datasets/{REPOSITORY}, "
+                              "then log in on this computer with: hf auth login") from e
 
 
 def load_test(data=None):

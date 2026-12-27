@@ -5,7 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import REFERENCE, check_table, evaluate, plot, save
+from . import REFERENCE, check_table, evaluate, evaluate_images, plot, save
+from .simulator import REFERENCE_IMAGES
 
 
 def demo(a):
@@ -24,7 +25,11 @@ def examples(a):
     from .example import example_model
     for name in a.name or REFERENCE:
         print(name)
-        results = evaluate(example_model(name, a.data, a.device), data=a.data, states=a.states)
+        model = example_model(name, a.data, a.device)
+        if name in REFERENCE_IMAGES:
+            results = evaluate_images(model.generate, data=a.data, states=a.states, batch=20)
+        else:
+            results = evaluate(model, data=a.data, states=a.states)
         for steps, effect in results.items():
             print(f"  after {steps * 0.5} s: {effect}", flush=True)
         if a.save:
@@ -57,8 +62,9 @@ sub = p.add_subparsers(required=True)
 q = sub.add_parser("demo", help="see the effect in two small tables of drives, without a download")
 q.set_defaults(run=demo)
 q = sub.add_parser("examples", help="test the example models in the simulator")
-q.add_argument("name", nargs="*", choices=[*REFERENCE, []], help="default: all four")
-q.add_argument("--data", help="folder with the data (default: ACTION_EFFECT_DATA or ./data, otherwise downloaded: 274 MB, and 72 MB for each model)")
+q.add_argument("name", nargs="*", choices=[*REFERENCE, *REFERENCE_IMAGES, []],
+               help="default: the four that predict latents. Those that generate images (image-...) need a GPU: --device cuda")
+q.add_argument("--data", help="folder with the data (default: ACTION_EFFECT_DATA or ./data, otherwise downloaded: 274 MB, and at most 72 MB for each model)")
 q.add_argument("--states", type=int, default=300, help="fewer test states for a quick look")
 q.add_argument("--device", default="cpu")
 q.add_argument("--save", type=Path, metavar="FOLDER", help="also write the results as JSON and a figure (needs matplotlib)")

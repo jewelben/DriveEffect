@@ -81,11 +81,26 @@ def test_only_the_named_file_is_downloaded(tmp_path, monkeypatch, capsys):
     asked = []
     fake = types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=lambda **k: asked.append(k) or str(tmp_path / "test.npz"))
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake)
+    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(GatedRepoError=KeyError))
     monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
     monkeypatch.chdir(tmp_path)
     assert data_file("test.npz") == tmp_path / "test.npz"
     assert [(k["repo_id"], k["filename"], k["repo_type"], len(k["revision"])) for k in asked] == [(REPOSITORY, "test.npz", "dataset", 40)]
     assert "274 MB" in capsys.readouterr().out
+
+
+def test_missing_access_says_what_to_do(tmp_path, monkeypatch):
+    class Gated(Exception):
+        pass
+
+    def refuse(**k):
+        raise Gated
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=refuse))
+    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(GatedRepoError=Gated))
+    monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(PermissionError, match="hf auth login"):
+        data_file("test.npz")
 
 
 def test_demo_shows_the_effect_without_data(tmp_path):

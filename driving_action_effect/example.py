@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from .simulator import REFERENCE, data_file
+from .simulator import REFERENCE, REFERENCE_IMAGES, data_file
 
 DIM = 192
 
@@ -140,9 +140,15 @@ class LeWorldModel(nn.Module):
 
 
 def example_model(name, data=None, device="cpu"):
+    """A trained model: one of REFERENCE for evaluate, or one of REFERENCE_IMAGES for evaluate_images(model.generate, batch=20)."""
     from safetensors.torch import load_file
+    if name in REFERENCE_IMAGES:
+        from .image_model import ImageModel
+        model = ImageModel(3, 3) if name.endswith("three-frames") else ImageModel(1, 1)
+        model.load_state_dict(load_file(data_file(f"models/{name}.safetensors", data)))
+        return model.to(device).eval()
     if name not in REFERENCE:
-        raise ValueError(f"name must be one of {list(REFERENCE)}")
+        raise ValueError(f"name must be one of {[*REFERENCE, *REFERENCE_IMAGES]}")
     model = LeWorldModel(3 if name.endswith("three-frames") else 1, device)
     model.load_state_dict(load_file(data_file(f"models/{name}.safetensors", data)))
     return model

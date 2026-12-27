@@ -4,7 +4,7 @@ import os
 import numpy as np
 import pytest
 
-from driving_action_effect import evaluate_images, load_test, measure_gap
+from driving_action_effect import evaluate_images, images, load_test, measure_gap
 from driving_action_effect.images import EGO, compared, followed
 
 DATA = bool(os.environ.get("ACTION_EFFECT_DATA"))
@@ -71,3 +71,42 @@ def test_real_later_images():
         assert 0.97 < effect.ratio < 1.03 and 0.97 < effect.ceiling < 1.03 and effect.measurable > 0.9, (s, effect)
     for effect in evaluate_images(same, draws=1, states=30).values():
         assert effect.ratio == 0 and effect.ceiling > 0.9
+
+
+def test_states_in_batches_give_the_same(monkeypatch):
+    rng = np.random.default_rng(0)
+    states = {"images": np.stack([np.stack([drawn(20 + k)] * 3) for k in range(7)]).round().astype(np.uint8), "past_actions": np.zeros((7, 2, 2)),
+              "actions": rng.normal(0, 1, (7, 25, 2, 2)), "steps": np.array([1, 2]), "drive": np.arange(7)}
+    change = -np.cumsum(states["actions"][..., 0], -1) * 0.5
+    states["gap"] = 20.0 + np.arange(7)[:, None, None] + change
+    states["later_images"] = np.stack([[[drawn(g).round() for g in a] for a in s] for s in states["gap"]]).astype(np.uint8)
+    monkeypatch.setattr(images, "load_test", lambda data: states)
+
+    def one(x, past, actions, draw):
+        now = measure_gap(x[-1:])[0][0]
+        return np.stack([[drawn(now - 0.5 * a[: h + 1, 0].sum()) for h in range(2)] for a in actions])
+
+    def many(x, past, actions, draw):
+        assert past.shape == (len(x), 2, 2)
+        return np.stack([one(*s, draw) for s in zip(x, past, actions)])
+    a, b = evaluate_images(one, (1, 2), 1, states=7, progress=False), evaluate_images(many, (1, 2), 1, states=7, progress=False, batch=3)
+    assert a == b and a[1].ratio == pytest.approx(1, abs=0.05)
+    with pytest.raises(ValueError, match=r"\[3, 25, 2, 32, 512\]"):
+        evaluate_images(lambda x, p, act, d: np.zeros((25, 2, 32, 512)), (1, 2), 1, states=7, progress=False, batch=3)
+
+
+def test_image_model_uses_the_same_noise_for_all_actions():
+    torch = pytest.importorskip("torch")
+    from driving_action_effect.image_model import ImageModel
+    torch.manual_seed(0)
+    model = ImageModel(3, 3, widths=(8, 16, 32), blocks=1).eval()
+    for name, weight in model.named_parameters():
+        if name.endswith(("conv2.weight", "out.weight")):  # zero at the start, so that an untrained model ignores the action
+            torch.nn.init.normal_(weight, std=0.05)
+    x, past = np.random.default_rng(0).integers(100, 200, (2, 3, 32, 512), np.uint8), np.zeros((2, 2, 2))
+    actions = np.zeros((2, 4, 2, 2))
+    actions[:, 3] = 5
+    y = model.generate(x, past, actions, 0)
+    assert y.shape == (2, 4, 2, 32, 512) and (y[:, 0] == y[:, 1]).all() and (y[:, 0] != y[:, 3]).any()
+    np.testing.assert_allclose(model.generate(x[1:], past[1:], actions[1:], 0), y[1:], atol=1)  # a state does not depend on its batch
+    assert (model.generate(x, past, actions, 1) != y).any()
