@@ -228,8 +228,8 @@ in the paper, this was often not the case. Errors in the recorded positions can 
 
 ## Data
 
-Everything is in the dataset [`jewelben/driving-action-effect`](https://huggingface.co/datasets/jewelben/driving-action-effect) on Hugging Face. Accept the terms there once (license CC BY 4.0,
-and please cite the paper), with a free account, and log in with `hf auth login`. The tool then downloads the files that it needs by itself. To get them by hand:
+Everything is in the dataset [`jewelben/driving-action-effect`](https://huggingface.co/datasets/jewelben/driving-action-effect) on Hugging Face. Accept the terms there once (license CC BY-NC 4.0,
+non-commercial use only, and please cite the paper), with a free account, and log in with `hf auth login`. The tool then downloads the files that it needs by itself. To get them by hand:
 
 ```bash
 pip install huggingface_hub
@@ -263,5 +263,5 @@ train/{expert,noise}/         1.7 GB each
 
 ## License
 
-Code: MIT. Images, test states and model weights: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The example models use the architecture of [LeWorldModel](https://github.com/lucas-maes/le-wm) (MIT, see `LICENSE-le-wm`). The simulator is based on
+Code: MIT. Images, test states and model weights: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), for non-commercial use only. The example models use the architecture of [LeWorldModel](https://github.com/lucas-maes/le-wm) (MIT, see `LICENSE-le-wm`). The simulator is based on
 [HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv) (MIT).

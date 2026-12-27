@@ -8,6 +8,7 @@
 - `save`, `load`: results as JSON. `plot`: imagined against true change
 - `over_seeds`: mean and interval over models trained with different seeds. `compare_with_paper`: the same in a table with the models of the paper
 - Two example models that generate images, and `batch` in `evaluate_images` to test many states at once
+- License of the data and models: CC BY-NC 4.0, for non-commercial use only. The code stays under MIT
 - `training_images` names the two datasets if another one is asked for
 
 The measurement itself has not changed.
