@@ -15,7 +15,7 @@ REFERENCE = {
 }
 
 
-REPOSITORY, REVISION = "jewelben/action-effect", "33c59611b19d19161808a77585c9436fd35dc1aa"  # a fixed version, so that results stay comparable
+REPOSITORY, REVISION = "jewelben/driving-action-effect", "33c59611b19d19161808a77585c9436fd35dc1aa"  # a fixed version, so that results stay comparable
 MEGABYTES = {"test.npz": 274, "images.npy": 1702, "drives.npz": 2}  # and 72 for each example model
 
 

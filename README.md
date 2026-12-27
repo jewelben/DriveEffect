@@ -228,12 +228,12 @@ in the paper, this was often not the case. Errors in the recorded positions can 
 
 ## Data
 
-Everything is in the dataset [`jewelben/action-effect`](https://huggingface.co/datasets/jewelben/action-effect) on Hugging Face:
+Everything is in the dataset [`jewelben/driving-action-effect`](https://huggingface.co/datasets/jewelben/driving-action-effect) on Hugging Face:
 
 ```bash
 pip install huggingface_hub
-hf download jewelben/action-effect --repo-type dataset --local-dir data                                          # all, 4 GB
-hf download jewelben/action-effect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.6 GB
+hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 4 GB
+hf download jewelben/driving-action-effect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.6 GB
 ```
 
 The data are in one folder. Give its path as `data=...`, or in the environment variable `ACTION_EFFECT_DATA`.
