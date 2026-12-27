@@ -5,16 +5,22 @@ import numpy as np
 
 RESAMPLES = 2000
 LOWEST_CEILING = {1: 0.5, 5: 0.7}  # the limits of the paper, by number of steps
+SMALL = 0.1  # below this size, the words say that the effect is close to zero
 
 
-def judged(interval, ceiling, lowest_ceiling, measurable):
+def sign(value, interval):
+    low, high = interval
+    text = "reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign"
+    return text + ", but close to zero" if abs(value) < SMALL and text != "no clear sign" else text
+
+
+def judged(value, interval, ceiling, lowest_ceiling, measurable):
     """What an effect with this interval means, in words."""
     if measurable is not None and measurable < 0.9:
         return f"not interpreted: the gap was found for only {measurable:.0%} of the changed actions (at least 90% needed)"
     if ceiling is not None and ceiling < lowest_ceiling:
         return f"not interpreted: only {ceiling:.2f} of the true effect can be read from real later images (at least {lowest_ceiling} needed)"
-    low, high = interval
-    text = "reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign"
+    text = sign(value, interval)
     return text if ceiling is not None else text + " (not checked against real later images)"
 
 
@@ -38,7 +44,7 @@ class Effect:
 
     @property
     def verdict(self):
-        return judged(self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
+        return judged(self.ratio, self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
 
     def __str__(self):
         ceiling = "" if self.ceiling is None else f", ceiling {self.ceiling:.2f}"
@@ -64,7 +70,8 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
               read at all, so without it a result near zero may only mean that the reading is poor
     drive     which drive each entry comes from (any labels). The interval draws whole drives, since moments of one drive are alike.
               Without it, every entry of the first axis counts as its own drive
-    steps     number of imagined steps, only used to choose the lowest ceiling: 0.5 after one step and 0.7 after more.
+    steps     how often the model continued from its own prediction, only used to choose the lowest ceiling: 0.5 for a single prediction (1)
+              and 0.7 for more. A model with 10 images per second needs steps=5 for 0.5 s
               Give lowest_ceiling to set your own limit
 
     Both changes are "after the changed action" minus "after the original action". The other way round turns the sign.
@@ -82,7 +89,7 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
     group = np.broadcast_to(group.reshape(-1, *[1] * (true.ndim - 1)), true.shape)
     keep = np.isfinite(true)
     if not np.isfinite(imagined[keep]).all():
-        raise ValueError("The imagined change is not finite for some entries with a known true change")
+        raise ValueError("The imagined change is not finite for some entries with a known true change. Set true to NaN where the quantity could not be read")
     a, b = true[keep], imagined[keep].copy()
     b[np.abs(b) < 1e-9 * np.abs(a).max()] = 0  # rounding errors of a model that ignores the action
     if not (a ** 2).sum() > 0:

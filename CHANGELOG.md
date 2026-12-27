@@ -15,6 +15,10 @@
 - Training drives as Parquet files with a preview on Hugging Face, for seeds 1 to 3, and 100 validation drives per dataset:
   `training_images(name, seed=2)`, `training_images(name, split="validation")`
 
+- `check_wrapper` needs to know the training drives (`trained_on`), and warns if the inputs look wrong
+- Results below 0.1 in size are called "close to zero". The figure says when a result is not interpreted
+- `dataset`: options for the limits, and clearer messages for tables that are not sorted or have other columns
+
 The measurement itself has not changed.
 
 ## 0.1.0

@@ -28,9 +28,19 @@ print(result)                                                 # AER, 95% interva
 `seconds` must be the time from the change of the action to the image from which the gap is read. If you change several actions per
 moment, give `true` and `imagined` as [moments, actions].
 
-**Also check how well you can read the gap.** With a poor reader, the result can be near zero or far off for *any* model. Give `real`, the same
-change read from real images: in a simulator, the images after the changed action. The tool then also prints a *ceiling*: what a perfect
-model would get with this reader. If it is below 0.5 for one step, or 0.7 for more (`steps=2` or higher), the effect is not interpreted, as in the paper.
+The printed words are only about the sign, and whether the interval excludes 0. The size is in the ratio: −0.03 is reversed, but close to zero.
+Moments for which the gap could not be read are left out if `true` is NaN there.
+
+**Also check how well you can read the gap.** With a poor reader, the result can be near zero or far off for *any* model. In a simulator, read the
+gap in the same way from the real images after each of the two actions:
+
+```python
+    real=real_gap_changed - real_gap_original,   # [n], read from real images with the same reader
+    steps=1,                                     # how often the model continued from its own prediction until the gap is read
+```
+
+The tool then also prints a *ceiling*: what a perfect model would get with this reader. If it is below 0.5 for `steps=1`, or 0.7 for more, the effect
+is not interpreted, as in the paper. A model with 10 images per second, read after 0.5 s, has `steps=5`.
 Do not divide by the ceiling. An effect can also be above it, since the model can be too strong.
 In recordings nobody drove the changed action. There you can compare the change of the gap read from the real later images with the
 measured change:
@@ -38,6 +48,8 @@ measured change:
 ```python
 ceiling = action_effect_ratio(true=measured_change, imagined=read_change, drive=drive).ratio
 ```
+
+Below the same limits, do not interpret the effect.
 
 The ratio is a least-squares slope through the origin over all moments and actions. [Donaghy (2026)](https://arxiv.org/abs/2612.11367) uses similar
 coefficients for the effect on other agents.
@@ -72,7 +84,10 @@ All inputs and outputs are NumPy arrays. **Run `check_wrapper` first.** With a w
 way than in training, `evaluate` still gives plausible effects. `check_wrapper` imagines one step on the training drives:
 
 - `error` should be about as large as your prediction loss at the end of training, and below `error_no_change`.
-- `error_other_actions` is the same with the actions of other moments. If it equals `error` exactly, the current action never reaches your model.
+- `error_other_actions` is the same with the actions of other moments, and should be larger than `error`. If it is equal, the current action never reaches
+  your model. If it is smaller, the actions probably arrive in a wrong form, e.g. swapped.
+
+A warning is printed in these cases.
 
 | Mistake in our examples with three images | Error, compared with the correct wrapper |
 |---|---|
@@ -85,7 +100,7 @@ way than in training, `evaluate` still gives plausible effects. `check_wrapper` 
 
 So it does not reliably find a wrong unit or missing past actions. Compare these with your training code.
 
-If one and five steps disagree, the model learned the effect of a single action but loses it when it continues from its own
+`evaluate(model, steps=(1, 5, 10))` also gives the effect after ten steps (5 s). If one and five steps disagree, the model learned the effect of a single action but loses it when it continues from its own
 predictions. Report both.
 
 A model that sees one image uses `images[-1]` only.
@@ -111,7 +126,9 @@ for steps, effect in evaluate_images(generate, draws=8).items():
 
 - **The same noise for all actions matters.** The true change after one step is about half a pixel, so differences between random images would hide it.
 - The gap is averaged over the draws. A model without random noise can use `draws=1`.
-- On the real later images, the measured effect is 0.99 to 1.02 times the true one.
+- `batch=20` gives 20 test states at once, which is much faster on a GPU. All inputs then have the states as their first axis (`images` is [20, 3, 32, 512]), and
+  the result is [20, 25, steps, 32, 512].
+- On the real later images, the measured effect is 1.00 times the true one after one step, 1.01 after five and 0.93 after ten.
 - A gap that jumps by more than 8 m in one step belongs to another car and is left out. If the gap is found for less than 90% of the changed
   actions, the effect is not interpreted.
 
@@ -151,14 +168,15 @@ For a fair comparison, train your method three times, on `training_images(name, 
 Our models of seeds 1 to 3 were trained on exactly these transitions. Choose settings on the validation drives, not on the test states.
 
 ```python
-from driving_action_effect import compare_with_paper, evaluate, save
+from driving_action_effect import compare_with_paper, evaluate, plot, save
 
 results = [evaluate(model) for model in models]                    # three models, trained on seeds 1, 2 and 3
 print(compare_with_paper(results, name="my method, noise", images="three"))
 save(results[0], "seed1.json")                                     # load("seed1.json") reads it again
+plot(results[0], "seed1.png")                                      # imagined against true changes, needs the [plot] extra
 ```
 
-`over_seeds(results)` gives the mean and the interval alone, and `plot` draws the imagined against the true changes.
+`over_seeds(results)` gives the mean and the interval alone. Draw the figure before you close the program, since a saved result has no single points.
 
 A full test needs about five minutes per example model on 12 CPU cores, or `--device cuda`. `evaluate(model, states=60)` is a quick look
 with wider intervals.
@@ -183,8 +201,10 @@ so that single images can be read quickly. The same data can be seen on [Hugging
 
 `gap`, `speed` and `car_ahead` are for analysis. **If your model is trained with them, say so**, since the examples are not.
 
-`expert` has little variation in the actions (standard deviation 0.38 m/s²). In `noise`, strong noise is added to the actions while driving
-(2.06 m/s² in total). Nobody would drive like this on a real road.
+`transitions` leaves out the first two and the last image of each drive, where an earlier image or the next one is missing.
+
+`expert` has little variation in the actions (standard deviation of the acceleration 0.38 m/s² over `transitions`). In `noise`, strong noise is added to the actions while driving
+(2.06 m/s² in total). Over all rows it is 0.65 and 2.11 m/s², since the driver often brakes hard in the first second. Nobody would drive like this on a real road.
 A few drives of `noise` are not enough: in our simulator, the effect of our models (three frames and previous actions) is still reversed after one step when half of the drives contain it.
 Noise of 0.86 m/s² in every drive is enough, 0.43 m/s² is not. If you mix `expert` and `noise`, report the share.
 
@@ -203,13 +223,14 @@ print(check_table(gap, speed, drive, car_ahead, seconds=0.5))
 
 or `python -m driving_action_effect dataset drives.csv` with these columns:
 
-- one row every `seconds`, in order within each `drive`. About 0.5 s works well
+- one row every `seconds`, sorted by time within each `drive`. About 0.5 s works well. From faster recordings, keep only one row every 0.5 s
 - `gap` in m, and NaN (empty in the file) without a car ahead, not 0
 - `speed` of the ego car in m/s, not km/h
 - `car_ahead`, which car it is. Without it, a change of the car ahead looks like a jump of the gap, which can distort the result a lot
 - `time` in s (only in the file, optional), to check the distance between the rows
 
-Moments below 3 m/s, beyond 60 m or with more than 5 m/s² are left out, which you can change. For our expert drives with gaps up to 200 m:
+Moments below 3 m/s, beyond 60 m or with more than 5 m/s² are left out. Change this with `--slowest`, `--farthest` and `--strongest`, or the arguments of the
+same names. For our expert drives with gaps up to 200 m (`--farthest 200`):
 
 ```
 one image      -12.71 [-13.25, -12.20]  reversed

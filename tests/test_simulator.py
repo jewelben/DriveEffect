@@ -72,5 +72,6 @@ def test_validation_drives():
 
 
 def test_wrapper_check_of_a_model_that_never_changes_its_latent():
-    r = check_wrapper(Columns(), moments=50)
+    with pytest.warns(UserWarning, match="does not use the current action"):
+        r = check_wrapper(Columns(), "noise", moments=50)
     assert r["error"] > 0 and list(r.values()) == pytest.approx([r["error"]] * 3)

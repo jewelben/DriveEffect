@@ -5,9 +5,18 @@
     python train_image_model.py --data noise --images 3                 # noise on the driver's actions, visible motion
     python train_image_model.py --data expert --images 1                # normal driving, one image
 
-Training needs a GPU with about 10 GB. This is the image model of the paper: it sees the last image (or the last three with the two actions
-between them) and the action, and generates the next image with flow matching (Lipman et al. 2022). To try your own model, replace ImageModel
-and loss_of, and keep the rest: the data, the check on the validation drives, and evaluate_images at the end.
+Training needs a GPU with about 10 GB and took 25 minutes on an RTX PRO 5000. This is the image model of the paper: it sees the last image (or the last three with the two actions
+between them) and the action, and generates the next image with flow matching (Lipman et al. 2022).
+
+To try your own model, replace ImageModel and loss_of. The rest of this file uses from the model:
+
+    model.images                                        how many images it sees, 1 or 3
+    model.next_image(before, actions, noise)            [n, images, 32, 512] gray values, [n, 3, 2], [n, 1, 32, 512] -> [n, 32, 512], for the check on
+                                                        the validation drives. actions: the two past ones, then the current one
+    model.generate(images, past_actions, actions, draw) [states, 3, 32, 512], [states, 2, 2], [states, 25, steps, 2], number
+                                                        -> [states, 25, steps, 32, 512], for evaluate_images. Without the states axis, leave out batch=
+
+For a model that predicts latents, keep Drives and use check_wrapper and evaluate at the end, see docs/guide.md.
 """
 import argparse
 import time
@@ -72,6 +81,8 @@ def main():
     p.add_argument("--out", help="file for the trained weights (.pt)")
     a = p.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cpu":
+        print("No GPU found, so this will be very slow", flush=True)
     torch.manual_seed(a.seed)
     torch.set_float32_matmul_precision("high")
     torch.backends.cudnn.benchmark = True

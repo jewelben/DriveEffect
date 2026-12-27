@@ -11,7 +11,7 @@ def plot(results, path=None, quantity="gap", unit="m", step_seconds=0.5):
     try:
         from matplotlib.figure import Figure
     except ImportError as e:
-        raise ImportError('The figure needs matplotlib: pip install "driving-action-effect[plot]"') from e
+        raise ImportError('The figure needs matplotlib: pip install "driving-action-effect[plot] @ git+https://github.com/jewelben/driving-action-effect"') from e
     results = results if isinstance(results, dict) else {None: results}
     if any(e.points is None for e in results.values()):
         raise ValueError("Results from a file have no points. Draw the figure from the result of evaluate itself")
@@ -30,7 +30,10 @@ def plot(results, path=None, quantity="gap", unit="m", step_seconds=0.5):
         ax.set_ylim(low - 0.05 * (high - low), high + 0.05 * (high - low))
         ax.set_xlabel(f"true change of the {quantity} ({unit})")
         ax.set_ylabel(f"imagined change ({unit})")
-        ax.set_title("" if steps is None else f"after {steps * step_seconds:g} s", loc="left", fontsize=10)
+        title = "" if steps is None else f"after {steps * step_seconds:g} s"
+        if effect.verdict.startswith("not interpreted"):
+            title += (": " if title else "") + "not interpreted"
+        ax.set_title(title, loc="left", fontsize=10)
         ax.legend(frameon=False, fontsize=8, loc="best")
         ax.spines[["top", "right"]].set_visible(False)
     if path is not None:

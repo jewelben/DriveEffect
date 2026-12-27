@@ -81,7 +81,7 @@ def test_only_the_named_file_is_downloaded(tmp_path, monkeypatch, capsys):
     asked = []
     fake = types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=lambda **k: asked.append(k) or str(tmp_path / "test.npz"))
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake)
-    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(GatedRepoError=KeyError))
+    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(RepositoryNotFoundError=KeyError))
     monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
     monkeypatch.chdir(tmp_path)
     assert data_file("test.npz") == tmp_path / "test.npz"
@@ -96,7 +96,7 @@ def test_missing_access_says_what_to_do(tmp_path, monkeypatch):
     def refuse(**k):
         raise Gated
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=refuse))
-    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(GatedRepoError=Gated))
+    monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(RepositoryNotFoundError=Gated))
     monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(PermissionError, match="hf auth login"):
@@ -107,3 +107,33 @@ def test_demo_shows_the_effect_without_data(tmp_path):
     text = subprocess.run([sys.executable, "-m", "driving_action_effect", "demo"], capture_output=True, text=True, check=True, cwd=tmp_path,
                           env={**__import__("os").environ, "ACTION_EFFECT_DATA": ""}).stdout
     assert [line.split("]")[-1].strip() for line in text.splitlines() if " image" in line and "[" in line] == ["reversed", "no clear sign", "reversed", "correct sign"]
+
+
+def table(tmp_path, text, *options):
+    file = tmp_path / "drives.csv"
+    file.write_text(text)
+    r = subprocess.run([sys.executable, "-W", "ignore", "-m", "driving_action_effect", "dataset", str(file), *options], capture_output=True, text=True)
+    assert "Traceback" not in r.stderr
+    return r
+
+
+def test_the_table_check_says_what_is_wrong(tmp_path):
+    row = "a,{:.1f},20,10,1\n".format
+    assert "Sort the rows" in table(tmp_path, "drive,time,gap,speed,car_ahead\n" + row(1) + row(.5) + row(2)).stderr
+    assert "one row every 0.5 s" in table(tmp_path, "drive,time,gap,speed,car_ahead\n" + "".join(row(i / 10) for i in range(9))).stderr
+    assert "Found: drive, Gap, speed" in table(tmp_path, "drive,Gap,speed\na,20,10\n").stderr
+    assert "not positive" in table(tmp_path, "drive,gap,speed\na,0,10\nb,20,10\n").stderr
+    assert "sorted by time" in table(tmp_path, "drive,gap,speed\na,20,10\nb,20,10\n").stderr
+
+
+def test_the_limits_of_the_table_check_can_be_changed(tmp_path):
+    from pathlib import Path
+    import driving_action_effect
+    text = (Path(driving_action_effect.__file__).parent / "demo-expert.csv").read_text()
+    few, all_ = (table(tmp_path, text, "--farthest", x) for x in ("20", "200"))
+    assert "beyond 20 m" in few.stdout and few.stdout != all_.stdout and "1 is correct, below 0 reversed" in all_.stdout
+
+
+def test_one_result_is_not_a_list():
+    with pytest.raises(TypeError, match="list"):
+        over_seeds({1: None})

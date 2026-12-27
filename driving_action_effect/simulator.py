@@ -1,5 +1,6 @@
 """Test a world model that was trained on the images of our highway simulator."""
 import os
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -32,20 +33,20 @@ def data_file(name, data=None):
             raise FileNotFoundError(f"No {name} in {Path(folder).absolute()}. Without data=... and ACTION_EFFECT_DATA, it is downloaded automatically")
         return path
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
-    from huggingface_hub.errors import GatedRepoError
+    from huggingface_hub.errors import RepositoryNotFoundError  # also raised without a login, and before the terms are accepted
     which = {"repo_id": REPOSITORY, "filename": name, "repo_type": "dataset", "revision": REVISION}
     if not isinstance(try_to_load_from_cache(**which), str):
         size = next((mb for end, mb in MEGABYTES.items() if name.endswith(end)), 45 if "image-" in name else 72)
         print(f"Downloading {name} ({size} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
     try:
         return Path(hf_hub_download(**which))
-    except GatedRepoError as e:
+    except RepositoryNotFoundError as e:
         raise PermissionError(f"The data need a free Hugging Face account. Accept the terms once on https://huggingface.co/datasets/{REPOSITORY}, "
                               "then log in on this computer with: hf auth login") from e
 
 
 def load_test(data=None):
-    """The 300 test states as a dictionary of arrays (see README)."""
+    """The 300 test states as a dictionary of arrays (see docs/guide.md)."""
     with np.load(data_file("test.npz", data), allow_pickle=False) as f:
         return {k: f[k] for k in f.files}
 
@@ -84,7 +85,7 @@ def unpack(files, folder):
 
 
 def training_images(name, seed=1, split="train", data=None):
-    """Drives of the simulator, name "expert" or "noise", as a dictionary of arrays (see README). The images stay on disk until they are used.
+    """Drives of the simulator, name "expert" or "noise", as a dictionary of arrays (see docs/guide.md). The images stay on disk until they are used.
 
     seed   1, 2 or 3: the drives that our models of this seed were trained on
     split  "train", or "validation": 100 drives of seed 1 that none of our models was trained on
@@ -115,13 +116,16 @@ def latents_of(model, images, batch):
     return np.concatenate(out)
 
 
-def check_wrapper(model, trained_on="noise", data=None, moments=300, seed=0):
+def check_wrapper(model, trained_on, data=None, moments=300, seed=0):
     """Whether encode and imagine receive the inputs that the model was trained with: errors of one imagined step on training drives.
+
+    trained_on: "expert" or "noise", the drives that the model was trained on.
 
     Returns {"error", "error_other_actions", "error_no_change"}: the mean squared error of the imagined latent, the same with the actions of other
     moments, and the error of keeping the current latent. "error" should be about as large as the prediction loss of this model at
     the end of its training, and below "error_no_change". If it is larger, check the order, unit and timing of the actions and the
-    scaling of the images. If other actions make no difference, the model hardly uses them, or never receives them.
+    scaling of the images. "error_other_actions" should be larger than "error". If it is equal, the model never receives the current action,
+    and if it is smaller, the actions probably arrive in a wrong form. A warning says so in each of these cases.
     """
     d = training_images(trained_on, data=data)
     rng = np.random.default_rng(seed)
@@ -133,7 +137,14 @@ def check_wrapper(model, trained_on="noise", data=None, moments=300, seed=0):
         imagined = np.asarray(model.imagine(np.array(d["images"][i - 2:i + 1]), d["action"][i - 2:i].astype(float), actions))
         errors.append(((imagined[:, 0] - z) ** 2).mean(1))
     errors = np.stack(errors)
-    return {"error": float(errors[:, 0].mean()), "error_other_actions": float(errors[:, 1:].mean()), "error_no_change": float(np.mean((now - truth) ** 2))}
+    error, other, still = float(errors[:, 0].mean()), float(errors[:, 1:].mean()), float(np.mean((now - truth) ** 2))
+    if error >= still:
+        warnings.warn("The error is not below that of keeping the current latent. Check the order and scaling of the images, and the order and unit of the actions")
+    if abs(other - error) <= 1e-6 * error:
+        warnings.warn("The actions of other moments give the same error, so the model does not use the current action, or never receives it")
+    elif other < error:
+        warnings.warn("The actions of other moments give a smaller error than the recorded one. Check the order, unit and timing of the actions")
+    return {"error": error, "error_other_actions": other, "error_no_change": still}
 
 
 def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=True):

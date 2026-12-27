@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .measure import RESAMPLES
+from .measure import RESAMPLES, sign
 
 
 @dataclass(frozen=True)
@@ -19,8 +19,7 @@ class DatasetCheck:
 
     def __str__(self):
         def line(name, r):
-            low, high = r[1:]
-            return f"{name:13s} {r[0]:7.2f} [{low:.2f}, {high:.2f}]  " + ("reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign")
+            return f"{name:13s} {r[0]:7.2f} [{r[1]:.2f}, {r[2]:.2f}]  {sign(r[0], r[1:])}"
         return "\n".join((line("one image", self.one_image), line("three images", self.three_images),
                           f"{self.samples} moments of {self.drives} drives, steps of {self.seconds} s{self.left_out}"))
 
@@ -91,7 +90,8 @@ def check_table(gap, speed, drive, car_ahead=None, seconds=0.5, slowest=3.0, far
     good = np.isfinite(gap[window]).all(1) & (drive[window] == drive[i, None]).all(1) & (ahead[window] == ahead[i, None]).all(1)
     good &= (np.nan_to_num(speed[i], nan=-1) >= slowest) & (np.nan_to_num(gap[i], nan=np.inf) <= farthest) & (np.abs(np.nan_to_num(acceleration, nan=np.inf)) < strongest)
     if not good.any():
-        raise ValueError("No moment has four consecutive rows with the same car ahead")
+        raise ValueError("No moment has four consecutive rows with the same car ahead, within the limits for speed, gap and acceleration. "
+                         "Are the rows sorted by time within each drive?")
     left_out = (f"\n{len(gap) - good.sum()} of {len(gap)} rows are left out: fewer than four rows with the same car ahead, "
                 f"below {slowest:g} m/s, beyond {farthest:g} m or above {strongest:g} m/s^2")
     return replace(check_dataset(gap[window[good]], acceleration[good], drive[i[good]], seconds, seed), left_out=left_out)

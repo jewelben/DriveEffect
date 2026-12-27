@@ -39,22 +39,34 @@ def examples(a):
 
 
 def dataset(a):
-    print(read_table(a.table, a.seconds))
+    try:
+        print(read_table(a.table, a.seconds, slowest=a.slowest, farthest=a.farthest, strongest=a.strongest))
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"{a.table}: {e.strerror if isinstance(e, OSError) else e}")
+    print("""
+Effect of the acceleration on the gap that a regression finds in the data, divided by the true effect: 1 is correct, below 0 reversed.
+"one image" sees the current gap, "three images" also how it changed before. If a value is reversed, a world model that sees the same
+can learn a reversed effect. What this does not show: docs/guide.md, part 3""")
 
 
-def read_table(table, seconds):
-    with open(table, newline="") as f:
+def read_table(table, seconds, **limits):
+    with open(table, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if not rows or not {"drive", "gap", "speed"} <= set(rows[0]):
-        raise SystemExit("The table needs a header with the columns drive, gap and speed, and if possible car_ahead")
+        raise SystemExit("The table needs a header with the columns drive, gap and speed, and if possible car_ahead, separated by commas. "
+                         + (f"Found: {', '.join(map(str, rows[0]))}" if rows else "It has no rows"))
     number = {c: np.array([float(r[c]) if r[c].strip() else np.nan for r in rows]) for c in ("gap", "speed")}
     ahead = [r["car_ahead"] for r in rows] if "car_ahead" in rows[0] else None
     drive = np.array([r["drive"] for r in rows])
     if "time" in rows[0]:
         steps = np.diff([float(r["time"]) for r in rows])[drive[1:] == drive[:-1]]
-        if np.abs(np.median(steps) - seconds) > 0.05 * seconds:
-            raise SystemExit(f"The rows are {np.median(steps):g} s apart, not {seconds:g} s. Give --seconds {np.median(steps):g}")
-    return check_table(number["gap"], number["speed"], drive, ahead, seconds)
+        if (steps <= 0).any():
+            raise SystemExit("Sort the rows by time within each drive")
+        apart = np.median(steps)
+        if np.abs(apart - seconds) > 0.05 * seconds:
+            raise SystemExit(f"The rows are {apart:g} s apart, not {seconds:g} s. " + ("Keep only one row every 0.5 s: the values depend on this time, and small errors "
+                             "in the gap count much more over short steps" if apart < 0.3 else f"Give --seconds {apart:g}"))
+    return check_table(number["gap"], number["speed"], drive, ahead, seconds, **limits)
 
 
 p = argparse.ArgumentParser(prog="python -m driving_action_effect", description="Does a driving world model learn the correct effect of an action?")
@@ -72,6 +84,9 @@ q.set_defaults(run=examples)
 q = sub.add_parser("dataset", help="check a table of drives before training")
 q.add_argument("table", help="CSV with the columns drive, gap (m, empty without a car ahead), speed (m/s) and if possible car_ahead and time (s), one row per step")
 q.add_argument("--seconds", type=float, default=0.5, help="time between two rows")
+q.add_argument("--slowest", type=float, default=3.0, help="leave out moments below this speed (m/s)")
+q.add_argument("--farthest", type=float, default=60.0, help="leave out moments with a larger gap (m)")
+q.add_argument("--strongest", type=float, default=5.0, help="leave out moments with a stronger acceleration (m/s^2)")
 q.set_defaults(run=dataset)
 
 if __name__ == "__main__":

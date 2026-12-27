@@ -45,7 +45,7 @@ class Seeds:
 
     @property
     def verdict(self):
-        return judged(self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
+        return judged(self.mean, self.interval, self.ceiling, self.lowest_ceiling, self.measurable)
 
     def __str__(self):
         ceiling = "" if self.ceiling is None else f", ceiling {self.ceiling:.2f}"
@@ -59,6 +59,8 @@ def over_seeds(results):
     covers what another training run would change, which is usually more, and is the one to report for a method.
     """
     from scipy import stats
+    if isinstance(results, (dict, str, Path)):
+        raise TypeError("Give a list with the results of several models, one for each seed")
     results = [r if isinstance(r, dict) else load(r) for r in results]
     if len(results) < 2:
         raise ValueError("An interval over seeds needs at least two models, better three or more")

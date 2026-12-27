@@ -46,7 +46,7 @@ print(action_effect_ratio(
     drive=drive))                                            # which drive each moment comes from
 ```
 
-This prints the ratio, its 95% interval, and what it means. [Also check how well you can read the gap](docs/guide.md#1-any-model-any-data): with a poor reader, the value can be far off for any model.
+This prints the ratio, its 95% interval, and what it means. [Also check how well you can read the gap](docs/guide.md#1-any-model-any-data): with a poor reader, the value can be far off for any model (argument `real=`).
 
 ### A new method, compared with the paper
 
@@ -56,9 +56,13 @@ Train on [our simulated drives](https://huggingface.co/datasets/jewelben/driving
 from driving_action_effect import evaluate, evaluate_images, training_images
 
 data = training_images("noise", seed=1)      # images, actions, and which transitions to train on
-evaluate(model)                              # a model with latents: encode(images), imagine(images, past_actions, actions)
-evaluate_images(generate)                    # a model that generates images
+result = evaluate(model)                     # a model with latents: encode(images), imagine(images, past_actions, actions)
+result = evaluate_images(generate)           # or a model that generates images
+for steps, effect in result.items():
+    print(steps, effect)                     # after 1 step (0.5 s) and 5 steps (2.5 s)
 ```
+
+The training images need the extra `[images]`, see [Install](#install).
 
 - [`examples/train_image_model.py`](examples/train_image_model.py) does all of this for a small image model in one file. Replace the model by yours.
 - [The guide](docs/guide.md#2-train-and-test-in-our-simulator) describes the inputs, `check_wrapper` against common mistakes, and the example models: `python -m driving_action_effect examples`.
@@ -90,7 +94,7 @@ For your own method, train on `seed=1`, `2` and `3`, and report the interval ove
 
 ```bash
 pip install git+https://github.com/jewelben/driving-action-effect                                          # NumPy, SciPy and scikit-learn
-pip install "driving-action-effect[images,examples] @ git+https://github.com/jewelben/driving-action-effect"  # training images, PyTorch
+pip install "driving-action-effect[images,examples,plot] @ git+https://github.com/jewelben/driving-action-effect"  # training images, PyTorch, figures
 ```
 
 The data need a free Hugging Face account. Accept the terms once on the [dataset page](https://huggingface.co/datasets/jewelben/driving-action-effect), then log in with `hf auth login`.

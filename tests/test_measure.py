@@ -119,3 +119,8 @@ def test_names_of_drives_do_not_matter():
     d, gap, speed = drives(True, n=12)
     number, text = (check_table(gap, speed, x, np.zeros(len(d)), farthest=200) for x in (d, d.astype(str)))
     assert number == text and "rows are left out" in str(number)
+
+
+@pytest.mark.parametrize("scale, words", [(-0.03, "reversed, but close to zero"), (0.02, "correct sign, but close to zero"), (-0.2, "reversed")])
+def test_small_effects_are_called_small(scale, words):
+    assert action_effect_ratio(TRUE, scale * TRUE, TRUE, DRIVE).verdict == words
