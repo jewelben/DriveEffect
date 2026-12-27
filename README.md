@@ -169,28 +169,34 @@ The paper trains each setting with several seeds. These are the means, with 95% 
 | expert with noise | three | 5 | 0.37 ± 0.13 | 0.17 ± 0.03 |
 | expert with noise | three, and the actions between them | 5 | **0.58 ± 0.13** | **0.62 ± 0.04** |
 
-For a fair comparison, train your method with at least three seeds on the same `transitions`, take the interval over the seeds, and name the training data.
-Our models are trained on data of their own for each seed, whereas this tool contains the data of one seed.
+For a fair comparison, train your method three times, on `training_images(name, seed=1)`, `seed=2` and `seed=3`, take the interval over the three models, and name the training data.
+Our models of seeds 1 to 3 were trained on exactly these transitions. Choose settings on the validation drives, not on the test states.
 
 A full test needs about five minutes per example model on 12 CPU cores, or `--device cuda`. `evaluate(model, states=60)` is a quick look
 with wider intervals.
 
 ### Training images
 
-`training_images(name)` returns a dictionary. Rows are images, 0.5 s apart, in order within each drive.
+```bash
+pip install "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect"
+```
+
+`training_images(name, seed=1)` returns a dictionary for `expert` or `noise`. `split="validation"` gives 100 other drives that none of our models was trained on.
+Rows are images, 0.5 s apart, in order within each drive. The first call downloads 1 GB and unpacks it to 1.7 GB in `~/.cache/driving-action-effect`,
+so that single images can be read quickly. The same data can be seen on [Hugging Face](https://huggingface.co/datasets/jewelben/driving-action-effect) or loaded with `datasets.load_dataset`.
 
 | Key | Shape | Content |
 |---|---|---|
-| `images` | [103897, 32, 512] | gray, from above, 6 pixels/m along the road and 2 pixels/m across. The ego car is at 20% of the width |
+| `images` | [n, 32, 512] | gray, from above, 6 pixels/m along the road and 2 pixels/m across. The ego car is at 20% of the width |
 | `action` | [n, 2] | acceleration (m/s²) and steering (rad) from this image to the next, NaN for the last image of a drive |
-| `transitions` | [100000] | rows `i` to train on: predict image `i+1` from image `i` (and `i-1`, `i-2`) and `action[i]` |
+| `transitions` | [100000] or [7700] | rows `i` to train on: predict image `i+1` from image `i` (and `i-1`, `i-2`) and `action[i]` |
 | `drive` | [n] | number of the drive |
 | `gap`, `speed`, `car_ahead` | [n] | gap to the car ahead (m, NaN without one in view), ego speed (m/s), and which car it is (-1 without one) |
 
 `gap`, `speed` and `car_ahead` are for analysis. **If your model is trained with them, say so**, since the examples are not.
 
 `expert` has little variation in the actions (standard deviation 0.38 m/s²). In `noise`, strong noise is added to the actions while driving
-(2.06 m/s² in total). Nobody would drive like this on a real road, so an open question is how to get a positive effect from `expert` alone.
+(2.06 m/s² in total). Nobody would drive like this on a real road.
 A few drives of `noise` are not enough: in our simulator, the effect of our models (three frames and previous actions) is still reversed after one step when half of the drives contain it.
 Noise of 0.86 m/s² in every drive is enough, 0.43 m/s² is not. If you mix `expert` and `noise`, report the share.
 
@@ -233,7 +239,7 @@ non-commercial use only, and please cite the paper), with a free account, and lo
 
 ```bash
 pip install huggingface_hub
-hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 4 GB
+hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 7 GB
 hf download jewelben/driving-action-effect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.7 GB
 ```
 
@@ -242,7 +248,8 @@ The data are in one folder. Give its path as `data=...`, or in the environment v
 ```
 test.npz                      0.3 GB   test states
 models/*.safetensors          0.3 GB   example models
-train/{expert,noise}/         1.7 GB each
+{expert,noise}/*.parquet      3.0 GB each   training drives of seeds 1 to 3 (1 GB per seed), validation drives (0.1 GB)
+test_states/*.parquet         9 MB     the test states as a table to look at
 ```
 
 ## What this tool does not tell you

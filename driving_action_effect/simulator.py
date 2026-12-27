@@ -17,8 +17,8 @@ REFERENCE = {
 # The same for the two example models that generate images.
 REFERENCE_IMAGES = {"image-expert-one-frame": {}, "image-noise-three-frames": {}}
 
-REPOSITORY, REVISION = "jewelben/driving-action-effect", "33c59611b19d19161808a77585c9436fd35dc1aa"  # a fixed version, so that results stay comparable
-MEGABYTES = {"test.npz": 274, "images.npy": 1702, "drives.npz": 2}
+REPOSITORY, REVISION = "jewelben/driving-action-effect", "b24b56a70386159c97fe6fa8c796234f315ce76a"  # a fixed version, so that results stay comparable
+MEGABYTES = {"test.npz": 274, "-00000-of-00003.parquet": 379, "-00001-of-00003.parquet": 379, "-00002-of-00003.parquet": 226, "-00000-of-00001.parquet": 76}
 
 
 def data_file(name, data=None):
@@ -35,7 +35,7 @@ def data_file(name, data=None):
     from huggingface_hub.errors import GatedRepoError
     which = {"repo_id": REPOSITORY, "filename": name, "repo_type": "dataset", "revision": REVISION}
     if not isinstance(try_to_load_from_cache(**which), str):
-        size = MEGABYTES.get(Path(name).name, 45 if "image-" in name else 72)
+        size = next((mb for end, mb in MEGABYTES.items() if name.endswith(end)), 45 if "image-" in name else 72)
         print(f"Downloading {name} ({size} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
     try:
         return Path(hf_hub_download(**which))
@@ -50,12 +50,62 @@ def load_test(data=None):
         return {k: f[k] for k in f.files}
 
 
-def training_images(name, data=None):
-    """Training drives, name "expert" or "noise", as a dictionary of arrays (see README). The images stay on disk until they are used."""
+def pixels(cells):
+    import io
+    from PIL import Image
+    return np.stack([np.asarray(Image.open(io.BytesIO(c))) for c in cells])
+
+
+def unpack(files, folder):
+    """Write the images and columns of some Parquet files as NumPy files, which are faster to read in random order. Done once."""
+    import pyarrow.parquet as pq
+    folder.mkdir(parents=True, exist_ok=True)
+    parts = [pq.ParquetFile(f) for f in files]
+    n, at = sum(p.metadata.num_rows for p in parts), 0
+    print(f"Unpacking {n} images to {folder}, only once", flush=True)
+    mine = f".{os.getpid()}.tmp"  # so that two programs that start together do not disturb each other
+    images, columns = np.lib.format.open_memmap(folder / ("images" + mine), "w+", np.uint8, (n, 32, 512)), []
+    for part in parts:
+        for rows in part.iter_batches(1000):
+            images[at:at + len(rows)] = pixels(rows.column("image").field("bytes").to_pylist())
+            columns.append(rows.drop_columns(["image"]))
+            at += len(rows)
+    images.flush()
+
+    def column(name, kind, empty=None):
+        x = [c.column(name) for c in columns]
+        return np.concatenate([(v if empty is None else v.fill_null(empty)).to_numpy(zero_copy_only=False) for v in x]).astype(kind)
+    with open(folder / ("drives" + mine), "wb") as f:
+        np.savez(f, drive=column("drive", np.int64), transitions=np.flatnonzero(column("transition", bool)), gap=column("gap", np.float32, np.nan),
+                 action=np.stack([column("acceleration", np.float32, np.nan), column("steering", np.float32, np.nan)], 1),
+                 car_ahead=column("car_ahead", np.int32, -1), speed=column("speed", np.float32))
+    os.replace(folder / ("drives" + mine), folder / "drives.npz")
+    os.replace(folder / ("images" + mine), folder / "images.npy")  # last: this file shows that the folder is complete
+
+
+def training_images(name, seed=1, split="train", data=None):
+    """Drives of the simulator, name "expert" or "noise", as a dictionary of arrays (see README). The images stay on disk until they are used.
+
+    seed   1, 2 or 3: the drives that our models of this seed were trained on
+    split  "train", or "validation": 100 drives of seed 1 that none of our models was trained on
+    """
     if name not in ("expert", "noise"):
         raise ValueError(f'name must be "expert" or "noise", got {name!r}')
-    with np.load(data_file(f"train/{name}/drives.npz", data), allow_pickle=False) as f:
-        return {"images": np.load(data_file(f"train/{name}/images.npy", data), mmap_mode="r"), **{k: f[k] for k in f.files}}
+    if split not in ("train", "validation") or seed not in (1, 2, 3) or (split == "validation" and seed != 1):
+        raise ValueError(f'split must be "train" with seed 1, 2 or 3, or "validation" with seed 1, got split={split!r}, seed={seed!r}')
+    part = f"train_seed{seed}" if seed > 1 else split
+    count = 1 if split == "validation" else 3
+    try:
+        import PIL.Image  # noqa: F401
+        import pyarrow.parquet  # noqa: F401
+    except ImportError as e:
+        raise ImportError('The training images need two more packages: pip install "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect"') from e
+    files = [data_file(f"{name}/{part}-{i:05d}-of-{count:05d}.parquet", data) for i in range(count)]
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "driving-action-effect" / REVISION[:8] / f"{name}-{part}"
+    if not (cache / "images.npy").is_file():
+        unpack(files, cache)
+    with np.load(cache / "drives.npz", allow_pickle=False) as f:
+        return {"images": np.load(cache / "images.npy", mmap_mode="r"), **{k: f[k] for k in f.files}}
 
 
 def latents_of(model, images, batch):
@@ -73,7 +123,7 @@ def check_wrapper(model, trained_on="noise", data=None, moments=300, seed=0):
     the end of its training, and below "error_no_change". If it is larger, check the order, unit and timing of the actions and the
     scaling of the images. If other actions make no difference, the model hardly uses them, or never receives them.
     """
-    d = training_images(trained_on, data)
+    d = training_images(trained_on, data=data)
     rng = np.random.default_rng(seed)
     rows = np.sort(rng.choice(d["transitions"], moments, replace=False))
     truth, now = (latents_of(model, np.asarray(d["images"][rows + k]), 250) for k in (1, 0))

@@ -9,7 +9,8 @@
 - `over_seeds`: mean and interval over models trained with different seeds. `compare_with_paper`: the same in a table with the models of the paper
 - Two example models that generate images, and `batch` in `evaluate_images` to test many states at once
 - License of the data and models: CC BY-NC 4.0, for non-commercial use only. The code stays under MIT
-- `training_images` names the two datasets if another one is asked for
+- Training drives as Parquet files with a preview on Hugging Face, for seeds 1 to 3, and 100 validation drives per dataset:
+  `training_images(name, seed=2)`, `training_images(name, split="validation")`
 
 The measurement itself has not changed.
 

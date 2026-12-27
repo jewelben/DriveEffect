@@ -66,6 +66,11 @@ def test_training_images(name, accelerations):
     assert d["action"][i, 0].std() == pytest.approx(accelerations, abs=0.01)
 
 
+def test_validation_drives():
+    d = training_images("noise", split="validation")
+    assert d["drive"].max() == 99 and len(d["images"]) == len(d["drive"]) == 8000 and len(d["transitions"]) == 7700
+
+
 def test_wrapper_check_of_a_model_that_never_changes_its_latent():
     r = check_wrapper(Columns(), moments=50)
     assert r["error"] > 0 and list(r.values()) == pytest.approx([r["error"]] * 3)
