@@ -8,6 +8,9 @@
 - `save`, `load`: results as JSON. `plot`: imagined against true change
 - `over_seeds`: mean and interval over models trained with different seeds. `compare_with_paper`: the same in a table with the models of the paper
 - Two example models that generate images, and `batch` in `evaluate_images` to test many states at once
+- `examples/train_image_model.py`: train the image model of the paper and measure its effect. With noise and three images, one run gave 1.05 after one step and 1.01 after five
+- `examples/quickstart.ipynb`: the demo, the test images and two trained models in a notebook
+- A shorter README. The details are now in `docs/guide.md`
 - License of the data and models: CC BY-NC 4.0, for non-commercial use only. The code stays under MIT
 - Training drives as Parquet files with a preview on Hugging Face, for seeds 1 to 3, and 100 validation drives per dataset:
   `training_images(name, seed=2)`, `training_images(name, split="validation")`

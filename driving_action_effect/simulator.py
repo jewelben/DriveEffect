@@ -15,9 +15,9 @@ REFERENCE = {
 }
 
 # The same for the two example models that generate images.
-REFERENCE_IMAGES = {"image-expert-one-frame": {}, "image-noise-three-frames": {}}
+REFERENCE_IMAGES = {"image-expert-one-frame": {1: -18.27, 5: -3.17}, "image-noise-three-frames": {1: 1.06, 5: 1.01}}
 
-REPOSITORY, REVISION = "jewelben/driving-action-effect", "b24b56a70386159c97fe6fa8c796234f315ce76a"  # a fixed version, so that results stay comparable
+REPOSITORY, REVISION = "jewelben/driving-action-effect", "1cfc16ffc835a7b443b371c32359def9d28965ae"  # a fixed version, so that results stay comparable
 MEGABYTES = {"test.npz": 274, "-00000-of-00003.parquet": 379, "-00001-of-00003.parquet": 379, "-00002-of-00003.parquet": 226, "-00000-of-00001.parquet": 76}
 
 
