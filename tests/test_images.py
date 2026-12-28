@@ -73,10 +73,11 @@ def test_real_later_images():
         assert effect.ratio == 0 and effect.ceiling > 0.9
 
 
-def test_states_in_batches_give_the_same(monkeypatch):
+@pytest.mark.parametrize("alternatives", (25, 5))
+def test_states_in_batches_give_the_same(monkeypatch, alternatives):
     rng = np.random.default_rng(0)
     states = {"images": np.stack([np.stack([drawn(20 + k)] * 3) for k in range(7)]).round().astype(np.uint8), "past_actions": np.zeros((7, 2, 2)),
-              "actions": rng.normal(0, 1, (7, 25, 2, 2)), "steps": np.array([1, 2]), "drive": np.arange(7)}
+              "actions": rng.normal(0, 1, (7, alternatives, 2, 2)), "steps": np.array([1, 2]), "drive": np.arange(7)}
     change = -np.cumsum(states["actions"][..., 0], -1) * 0.5
     states["gap"] = 20.0 + np.arange(7)[:, None, None] + change
     states["later_images"] = np.stack([[[drawn(g).round() for g in a] for a in s] for s in states["gap"]]).astype(np.uint8)
@@ -91,8 +92,8 @@ def test_states_in_batches_give_the_same(monkeypatch):
         return np.stack([one(*s, draw) for s in zip(x, past, actions)])
     a, b = evaluate_images(one, (1, 2), 1, states=7, progress=False), evaluate_images(many, (1, 2), 1, states=7, progress=False, batch=3)
     assert a == b and a[1].ratio == pytest.approx(1, abs=0.05)
-    with pytest.raises(ValueError, match=r"\[3, 25, 2, 32, 512\]"):
-        evaluate_images(lambda x, p, act, d: np.zeros((25, 2, 32, 512)), (1, 2), 1, states=7, progress=False, batch=3)
+    with pytest.raises(ValueError, match=rf"\[3, {alternatives}, 2, 32, 512\]"):
+        evaluate_images(lambda x, p, act, d: np.zeros((alternatives, 2, 32, 512)), (1, 2), 1, states=7, progress=False, batch=3)
 
 
 def test_image_model_uses_the_same_noise_for_all_actions():

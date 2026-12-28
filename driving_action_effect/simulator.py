@@ -170,14 +170,14 @@ def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=Tru
     read, r2 = fit_reader(latents_of(model, test["reader_images"], batch), test["reader_gap"], test["reader_drive"])
     # equally spread over the drives, which are in order
     chosen = np.unique(np.linspace(0, len(test["images"]) - 1, states).astype(int))
-    imagined, real = [], []
+    imagined, real, alternatives = [], [], test["actions"].shape[1]  # 25 in our test states
     for n, i in enumerate(chosen):
         z = np.asarray(model.imagine(test["images"][i], test["past_actions"][i], test["actions"][i, :, :last]), dtype=np.float64)
-        if z.ndim != 3 or z.shape[:2] != (25, last):
-            raise ValueError(f"imagine must return [25, {last}, d], got {z.shape}")
-        imagined.append(read(z[:, np.array(steps) - 1].reshape(-1, z.shape[-1])).reshape(25, len(steps)))
+        if z.ndim != 3 or z.shape[:2] != (alternatives, last):
+            raise ValueError(f"imagine must return [{alternatives}, {last}, d], got {z.shape}")
+        imagined.append(read(z[:, np.array(steps) - 1].reshape(-1, z.shape[-1])).reshape(alternatives, len(steps)))
         later = test["later_images"][i][:, at]
-        real.append(read(latents_of(model, later.reshape(-1, *later.shape[2:]), batch)).reshape(25, len(steps)))
+        real.append(read(latents_of(model, later.reshape(-1, *later.shape[2:]), batch)).reshape(alternatives, len(steps)))
         if progress and (n + 1) % 50 == 0:
             print(f"{n + 1} of {len(chosen)} test states", flush=True)
 

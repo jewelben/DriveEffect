@@ -121,21 +121,22 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
     last, at = max(steps), [known.index(s) for s in steps]
     chosen = np.unique(np.linspace(0, len(test["images"]) - 1, states).astype(int))
     now = measure_gap(test["images"][chosen, -1])[0]
-    read = np.full((len(chosen), 25, draws, last), np.nan)
+    alternatives = test["actions"].shape[1]  # 25 in our test states
+    read = np.full((len(chosen), alternatives, draws, last), np.nan)
     for n in range(0, len(chosen), batch or 1):
         i = chosen[n:n + batch] if batch else chosen[n]
-        shape = (*np.shape(i), 25, last, 32, 512)
+        shape = (*np.shape(i), alternatives, last, 32, 512)
         for d in range(draws):
             images = np.asarray(generate(test["images"][i], test["past_actions"][i], test["actions"][i][..., :last, :], d))
             if images.shape != shape:
                 raise ValueError(f"generate must return {list(shape)}, got {images.shape}")
-            read[n:n + (batch or 1), :, d] = measure_gap(images.reshape(-1, 32, 512))[0].reshape(-1, 25, last)
+            read[n:n + (batch or 1), :, d] = measure_gap(images.reshape(-1, 32, 512))[0].reshape(-1, alternatives, last)
         done = min(n + (batch or 1), len(chosen))
         if progress and done // 50 > n // 50:
             print(f"{done} of {len(chosen)} test states", flush=True)
     read = followed(read, now[:, None, None])
     later = test["later_images"][chosen][:, :, at]
-    real = measure_gap(later.reshape(-1, 32, 512))[0].reshape(len(chosen), 25, 1, len(steps))
+    real = measure_gap(later.reshape(-1, 32, 512))[0].reshape(len(chosen), alternatives, 1, len(steps))
     out = {}
     for k, s in enumerate(steps):
         true, drive = test["gap"][chosen][:, :, at[k]], test["drive"][chosen]

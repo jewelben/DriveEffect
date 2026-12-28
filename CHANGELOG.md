@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- `evaluate` and `evaluate_images` accept test files with any number of changed actions per state, not only 25. The results for our test states have not changed
+
 ## 0.2.1
 
 - The figure of `plot` shows the sign by its color, as in the paper: red for the wrong sign, blue for the correct one, gray without a clear sign or if the result is not interpreted
