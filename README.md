@@ -1,5 +1,7 @@
 # driving-action-effect
 
+![Problem: a world model trained on an expert driver imagines that braking harder moves the car forward. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: noise on the actions and visible motion together correct the sign](docs/teaser.png)
+
 **Does your driving world model know that braking opens the gap to the car ahead?**
 
 World models trained on expert driving can learn the opposite. An expert brakes when the gap is closing, so in the data braking goes
@@ -19,15 +21,15 @@ This takes a few seconds and needs no download and no GPU. It fits a simple regr
 
 ```
 Drives of an expert, who brakes when the gap to the car ahead closes:
-one image      -11.80 [-13.61, -10.37]  reversed
-three images     0.12 [-0.14, 0.35]  no clear sign
+single frame   -11.80 [-13.61, -10.37]  reversed
+three frames     0.12 [-0.14, 0.35]  no clear sign
 
 The same expert, with strong noise added to the actions while driving:
-one image       -0.22 [-0.28, -0.16]  reversed
-three images     0.94 [0.92, 0.97]  correct sign
+single frame    -0.22 [-0.28, -0.16]  reversed
+three frames     0.94 [0.92, 0.97]  correct sign
 ```
 
-"One image" sees the current gap, "three images" also how it changed before. 1 is correct.
+"Single frame" sees the current gap, "three frames" also how it changed before. 1 is correct.
 
 The notebook [`examples/quickstart.ipynb`](examples/quickstart.ipynb) goes one step further: it shows the test images and tests two trained world models ([open in Colab](https://colab.research.google.com/github/jewelben/driving-action-effect/blob/main/examples/quickstart.ipynb)).
 
@@ -77,16 +79,20 @@ python -m driving_action_effect dataset drives.csv      # columns: drive, gap, s
 
 ## Results of the paper
 
-World models that predict latents, trained and tested in our simulator. Mean and 95% interval over models with different seeds:
+World models trained and tested in our simulator, 0.5 s (one step) and 2.5 s (five steps) after the action is changed. Mean and 95% interval over five models with different seeds,
+and over eight for those that predict latents from a single frame:
 
-| Training data | Images the model sees | Seeds | After 0.5 s | After 2.5 s |
-|---|---|---|---|---|
-| expert | one | 8 | −14.2 ± 3.1 | −2.40 ± 0.37 |
-| expert | three | 5 | −10.3 ± 1.5 | −2.24 ± 0.26 |
-| expert | three, and the actions between them | 5 | −13.6 ± 2.2 | −2.49 ± 0.33 |
-| expert with noise | one | 8 | −0.17 ± 0.05 | −0.03 ± 0.01 |
-| expert with noise | three | 5 | 0.37 ± 0.13 | 0.17 ± 0.03 |
-| expert with noise | three, and the actions between them | 5 | **0.58 ± 0.13** | **0.62 ± 0.04** |
+| Training data | Input | Predicts latents: 0.5 s | 2.5 s | Generates images: 0.5 s | 2.5 s |
+|---|---|---|---|---|---|
+| expert | single frame | −14.2 ± 3.1 | −2.40 ± 0.37 | −17.5 ± 1.2 | −2.99 ± 0.21 |
+| expert | three frames | −10.3 ± 1.5 | −2.24 ± 0.26 | +0.83 ± 0.11 | +0.68 ± 0.08 |
+| expert | three frames + actions | −13.6 ± 2.2 | −2.49 ± 0.33 | +0.87 ± 0.16 | +0.83 ± 0.12 |
+| expert with noise | single frame | −0.17 ± 0.05 | −0.03 ± 0.01 | −0.08 ± 0.03 | −0.02 ± 0.01 |
+| expert with noise | three frames | +0.37 ± 0.13 | +0.17 ± 0.03 | +0.99 ± 0.02 | +0.78 ± 0.02 |
+| expert with noise | three frames + actions | **+0.58 ± 0.13** | **+0.62 ± 0.04** | **+1.05 ± 0.01** | **+1.01 ± 0.00** |
+
+A negative value is the wrong sign. Noise and visible motion together correct it for both types of model. The model that generates images also learns the correct sign from motion alone, but only because of
+other cars, to which the expert hardly reacts. With images of only the car ahead, its effect is reversed as well (−8.6 after 0.5 s).
 
 For your own method, train on `seed=1`, `2` and `3`, and report the interval over the three models. `compare_with_paper` prints them next to these rows.
 
@@ -103,7 +109,7 @@ The tool downloads the files that it needs by itself.
 ## What this tool does not tell you
 
 - It measures the effect of the ego car's actions on the gap to the car ahead, over 0.5 to 5 s. A good value says nothing about other effects.
-- A correct effect does not make a model safe to plan with. In the paper, the planner with the noise model that sees three images still crashed in 47% of the starts.
+- A correct effect does not make a model safe to plan with. In the paper, the planner still crashed in 47% of the starts with the model that predicts latents, was trained with noise and sees three frames and the previous actions.
 - `true_gap_change` assumes that the car ahead does not react to the car behind it.
 
 ## Citation

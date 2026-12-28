@@ -15,7 +15,7 @@ def demo(a):
                         ("noise", "The same expert, with strong noise added to the actions while driving")):
         print(f"{about}:\n{read_table(here / f'demo-{name}.csv', 0.5)}\n")
     print("""Effect of the acceleration on the gap that a regression finds in the data, divided by the true effect: 1 is correct, below 0 reversed.
-"one image" sees the current gap, "three images" also how it changed before.
+"single frame" sees the current gap, "three frames" also how it changed before.
 
 This is a regression, not a world model. To test trained world models:  python -m driving_action_effect examples
 Your own drives:  python -m driving_action_effect dataset drives.csv""")
@@ -45,7 +45,7 @@ def dataset(a):
         raise SystemExit(f"{a.table}: {e.strerror if isinstance(e, OSError) else e}")
     print("""
 Effect of the acceleration on the gap that a regression finds in the data, divided by the true effect: 1 is correct, below 0 reversed.
-"one image" sees the current gap, "three images" also how it changed before. If a value is reversed, a world model that sees the same
+"single frame" sees the current gap, "three frames" also how it changed before. If a value is reversed, a world model that sees the same
 can learn a reversed effect. What this does not show: docs/guide.md, part 3""")
 
 

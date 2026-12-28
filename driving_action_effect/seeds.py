@@ -8,13 +8,19 @@ import numpy as np
 from .measure import Effect, judged
 
 # Means over the seeds and half widths of the 95% intervals, after one and five steps, from the paper.
-PAPER = {
-    ("expert", "one"): {"seeds": 8, 1: (-14.2, 3.1), 5: (-2.40, 0.37)},
-    ("expert", "three"): {"seeds": 5, 1: (-10.3, 1.5), 5: (-2.24, 0.26)},
-    ("expert", "three, and the actions between them"): {"seeds": 5, 1: (-13.6, 2.2), 5: (-2.49, 0.33)},
-    ("expert with noise", "one"): {"seeds": 8, 1: (-0.17, 0.05), 5: (-0.03, 0.01)},
-    ("expert with noise", "three"): {"seeds": 5, 1: (0.37, 0.13), 5: (0.17, 0.03)},
-    ("expert with noise", "three, and the actions between them"): {"seeds": 5, 1: (0.58, 0.13), 5: (0.62, 0.04)},
+PAPER = {  # training data, what the model sees, what it predicts
+    ("expert", "single frame", "latents"): {"seeds": 8, 1: (-14.2, 3.1), 5: (-2.40, 0.37)},
+    ("expert", "three frames", "latents"): {"seeds": 5, 1: (-10.3, 1.5), 5: (-2.24, 0.26)},
+    ("expert", "three frames + actions", "latents"): {"seeds": 5, 1: (-13.6, 2.2), 5: (-2.49, 0.33)},
+    ("expert with noise", "single frame", "latents"): {"seeds": 8, 1: (-0.17, 0.05), 5: (-0.03, 0.01)},
+    ("expert with noise", "three frames", "latents"): {"seeds": 5, 1: (0.37, 0.13), 5: (0.17, 0.03)},
+    ("expert with noise", "three frames + actions", "latents"): {"seeds": 5, 1: (0.58, 0.13), 5: (0.62, 0.04)},
+    ("expert", "single frame", "images"): {"seeds": 5, 1: (-17.5, 1.2), 5: (-2.99, 0.21)},
+    ("expert", "three frames", "images"): {"seeds": 5, 1: (0.83, 0.11), 5: (0.68, 0.08)},
+    ("expert", "three frames + actions", "images"): {"seeds": 5, 1: (0.87, 0.16), 5: (0.83, 0.12)},
+    ("expert with noise", "single frame", "images"): {"seeds": 5, 1: (-0.08, 0.03), 5: (-0.02, 0.01)},
+    ("expert with noise", "three frames", "images"): {"seeds": 5, 1: (0.99, 0.02), 5: (0.78, 0.02)},
+    ("expert with noise", "three frames + actions", "images"): {"seeds": 5, 1: (1.05, 0.01), 5: (1.01, 0.00)},
 }
 KEPT = ("ratio", "interval", "correct_sign", "ceiling", "lowest_ceiling", "pairs", "drives", "measurable")
 
@@ -82,14 +88,15 @@ def over_seeds(results):
 def compare_with_paper(results, name="yours", images=""):
     """Markdown table with your method next to the models of the paper. Only for models trained and tested on our images.
 
-    results: a list as for over_seeds. name: your method and its training data. images: how many images it sees.
+    results: a list as for over_seeds. name: your method and its training data. images: what it sees, e.g. "three frames".
     """
     mine = over_seeds(results)
 
     def cell(value):
-        return "–" if value is None else f"{value[0]:.2f} ± {value[1]:.2f}".replace("-", "−")
-    rows = [f"| {data} (paper) | {seen} | {r['seeds']} | {cell(r[1])} | {cell(r[5])} |" for (data, seen), r in PAPER.items()]
+        digits = 1 if value is not None and abs(value[0]) >= 10 else 2  # as in the paper
+        return "–" if value is None else f"{value[0]:+.{digits}f} ± {value[1]:.{digits}f}".replace("-", "−")
+    rows = [f"| {data} (paper, predicts {what}) | {seen} | {r['seeds']} | {cell(r[1])} | {cell(r[5])} |" for (data, seen, what), r in PAPER.items()]
     own = [cell((s.mean, s.interval[1] - s.mean) if (s := mine.get(k)) else None) + ("" if s is None or not s.verdict.startswith("not interpreted") else " (not interpreted)")
            for k in (1, 5)]
     count = len(next(iter(mine.values())).values)
-    return "\n".join(["| Model | Images it sees | Seeds | After 0.5 s | After 2.5 s |", "|---|---|---|---|---|", *rows, f"| **{name}** | {images} | {count} | {own[0]} | {own[1]} |"])
+    return "\n".join(["| Model | Input | Seeds | After 0.5 s | After 2.5 s |", "|---|---|---|---|---|", *rows, f"| **{name}** | {images} | {count} | {own[0]} | {own[1]} |"])

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- The figure of `plot` shows the sign by its color, as in the paper: red for the wrong sign, blue for the correct one, gray without a clear sign or if the result is not interpreted
+- `compare_with_paper` and the README also show the models that generate images, with the names of the inputs in the paper: single frame, three frames, three frames + actions
+- The README shows the main figure of the paper
+
+The measurement, the names of the functions and the names of the files have not changed.
+
 ## 0.2.0
 
 - New name: `driving-action-effect`, imported as `driving_action_effect` (before: `action-effect`)
@@ -8,7 +16,7 @@
 - `save`, `load`: results as JSON. `plot`: imagined against true change
 - `over_seeds`: mean and interval over models trained with different seeds. `compare_with_paper`: the same in a table with the models of the paper
 - Two example models that generate images, and `batch` in `evaluate_images` to test many states at once
-- `examples/train_image_model.py`: train the image model of the paper and measure its effect. With noise and three images, one run gave 1.05 after one step and 1.01 after five
+- `examples/train_image_model.py`: train the image model of the paper and measure its effect. With noise and three frames, one run gave 1.05 after one step and 1.01 after five
 - `examples/quickstart.ipynb`: the demo, the test images and two trained models in a notebook
 - A shorter README. The details are now in `docs/guide.md`
 - License of the data and models: CC BY-NC 4.0, for non-commercial use only. The code stays under MIT

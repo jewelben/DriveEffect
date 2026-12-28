@@ -1,4 +1,4 @@
-"""Check a driving dataset: would a model that sees one image learn a reversed effect from it?"""
+"""Check a driving dataset: would a model that sees a single frame learn a reversed effect from it?"""
 import warnings
 from dataclasses import dataclass, replace
 
@@ -20,7 +20,7 @@ class DatasetCheck:
     def __str__(self):
         def line(name, r):
             return f"{name:13s} {r[0]:7.2f} [{r[1]:.2f}, {r[2]:.2f}]  {sign(r[0], r[1:])}"
-        return "\n".join((line("one image", self.one_image), line("three images", self.three_images),
+        return "\n".join((line("single frame", self.one_image), line("three frames", self.three_images),
                           f"{self.samples} moments of {self.drives} drives, steps of {self.seconds} s{self.left_out}"))
 
 
@@ -39,7 +39,7 @@ def slope(seen, action, change, group, draws):
 
 
 def check_dataset(gaps, acceleration, drive, seconds=0.5, seed=0):
-    """Regression of the next change of the gap on the acceleration, given what one or three images show.
+    """Regression of the next change of the gap on the acceleration, given what a single frame or three frames show.
 
     gaps          [n, 4]: gap to the same car ahead (m) two steps ago, one step ago, now, and one step later
     acceleration  [n]: mean acceleration of the ego car from now to the next step (m/s^2)

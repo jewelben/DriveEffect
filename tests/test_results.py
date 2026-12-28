@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from driving_action_effect import PAPER, action_effect_ratio, compare_with_paper, load, over_seeds, plot, save
+from driving_action_effect.plot import CORRECT, OPEN, WRONG, sign_color
 from driving_action_effect.simulator import REPOSITORY, data_file
 
 
@@ -51,10 +52,11 @@ def test_a_poor_reader_is_not_interpreted_over_seeds_either():
 
 
 def test_table_with_the_paper():
-    lines = compare_with_paper([results(0.9, 0), results(1.1, 0)], "mine", "three").splitlines()
+    lines = compare_with_paper([results(0.9, 0), results(1.1, 0)], "mine", "three frames").splitlines()
     assert len(lines) == 2 + len(PAPER) + 1 and {line.count("|") for line in lines} == {6}
-    assert lines[2] == "| expert (paper) | one | 8 | −14.20 ± 3.10 | −2.40 ± 0.37 |"
-    assert lines[-1].startswith("| **mine** | three | 2 | 1.00 ± 1.27 |")
+    assert lines[2] == "| expert (paper, predicts latents) | single frame | 8 | −14.2 ± 3.1 | −2.40 ± 0.37 |"
+    assert "| expert with noise (paper, predicts images) | three frames + actions | 5 | +1.05 ± 0.01 | +1.01 ± 0.00 |" in lines
+    assert lines[-1].startswith("| **mine** | three frames | 2 | +1.00 ± 1.27 |")
 
 
 def test_figure(tmp_path):
@@ -64,6 +66,13 @@ def test_figure(tmp_path):
     save(results(-3.0), tmp_path / "a.json")
     with pytest.raises(ValueError, match="no points"):
         plot(load(tmp_path / "a.json"))
+
+
+def test_colors_of_the_figure():
+    true = np.random.default_rng(0).normal(0, 1, (60, 8))
+    noise = np.random.default_rng(1).normal(0, 5, true.shape)
+    effect = lambda imagined, **more: action_effect_ratio(true, imagined, **more)  # noqa: E731
+    assert [sign_color(e) for e in (effect(-3 * true), effect(0.5 * true), effect(noise), effect(0.5 * true, real=0.3 * true))] == [WRONG, CORRECT, OPEN, OPEN]
 
 
 def test_a_folder_is_used_and_never_filled(tmp_path, monkeypatch):
@@ -106,7 +115,7 @@ def test_missing_access_says_what_to_do(tmp_path, monkeypatch):
 def test_demo_shows_the_effect_without_data(tmp_path):
     text = subprocess.run([sys.executable, "-m", "driving_action_effect", "demo"], capture_output=True, text=True, check=True, cwd=tmp_path,
                           env={**__import__("os").environ, "ACTION_EFFECT_DATA": ""}).stdout
-    assert [line.split("]")[-1].strip() for line in text.splitlines() if " image" in line and "[" in line] == ["reversed", "no clear sign", "reversed", "correct sign"]
+    assert [line.split("]")[-1].strip() for line in text.splitlines() if " frame" in line and "[" in line] == ["reversed", "no clear sign", "reversed", "correct sign"]
 
 
 def table(tmp_path, text, *options):

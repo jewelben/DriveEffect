@@ -1,4 +1,4 @@
-"""The image model of the paper: it generates the next image from the last one or three images and the action, with flow matching.
+"""The image model of the paper: it generates the next image from a single frame or three frames and the action, with flow matching.
 
 There is no encoder and no latent. Its results are measured in the generated images, see images.py. How to train it: examples/train_image_model.py
 """

@@ -89,7 +89,7 @@ way than in training, `evaluate` still gives plausible effects. `check_wrapper` 
 
 A warning is printed in these cases.
 
-| Mistake in our examples with three images | Error, compared with the correct wrapper |
+| Mistake in our examples with three frames | Error, compared with the correct wrapper |
 |---|---|
 | images in the wrong order | 40 to 60 times |
 | images half as bright | about 8 times |
@@ -103,7 +103,7 @@ So it does not reliably find a wrong unit or missing past actions. Compare these
 `evaluate(model, steps=(1, 5, 10))` also gives the effect after ten steps (5 s). If one and five steps disagree, the model learned the effect of a single action but loses it when it continues from its own
 predictions. Report both.
 
-A model that sees one image uses `images[-1]` only.
+A model that sees a single frame uses `images[-1]` only.
 
 **This test is only for models that were trained on our images.** They are simple drawings from above, which a model trained on
 camera images has never seen. For such a model, use part 1.
@@ -139,12 +139,12 @@ it does not work for camera images.
 
 `python -m driving_action_effect examples` tests the four models that come with the data, each trained with one seed:
 
-| Training data | Images the model sees | After 0.5 s | After 2.5 s |
+| Training data | Input | After 0.5 s | After 2.5 s |
 |---|---|---|---|
-| expert | one | −13.98 | −2.22 |
-| expert with noise on the actions | one | −0.23 | −0.03 |
-| expert | three, and the actions between them | −15.38 | −2.82 |
-| expert with noise on the actions | three, and the actions between them | **0.57** | **0.58** |
+| expert | single frame | −13.98 | −2.22 |
+| expert with noise | single frame | −0.23 | −0.03 |
+| expert | three frames + actions | −15.38 | −2.82 |
+| expert with noise | three frames + actions | **+0.57** | **+0.58** |
 
 The intervals of this tool cover the test drives of a single model.
 
@@ -153,16 +153,7 @@ each took an hour on an RTX PRO 5000 that it shared with another job. `--states 
 
 ### Compare your method with the paper
 
-The paper trains each setting with several seeds. These are the means, with 95% intervals over the seeds:
-
-| Training data | Images the model sees | Seeds | After 0.5 s | After 2.5 s |
-|---|---|---|---|---|
-| expert | one | 8 | −14.2 ± 3.1 | −2.40 ± 0.37 |
-| expert | three | 5 | −10.3 ± 1.5 | −2.24 ± 0.26 |
-| expert | three, and the actions between them | 5 | −13.6 ± 2.2 | −2.49 ± 0.33 |
-| expert with noise | one | 8 | −0.17 ± 0.05 | −0.03 ± 0.01 |
-| expert with noise | three | 5 | 0.37 ± 0.13 | 0.17 ± 0.03 |
-| expert with noise | three, and the actions between them | 5 | **0.58 ± 0.13** | **0.62 ± 0.04** |
+The paper trains each setting with several seeds. The means and intervals are in the [README](../README.md#results-of-the-paper), for models that predict latents and models that generate images.
 
 For a fair comparison, train your method three times, on `training_images(name, seed=1)`, `seed=2` and `seed=3`, take the interval over the three models, and name the training data.
 Our models of seeds 1 to 3 were trained on exactly these transitions. Choose settings on the validation drives, not on the test states.
@@ -171,7 +162,7 @@ Our models of seeds 1 to 3 were trained on exactly these transitions. Choose set
 from driving_action_effect import compare_with_paper, evaluate, plot, save
 
 results = [evaluate(model) for model in models]                    # three models, trained on seeds 1, 2 and 3
-print(compare_with_paper(results, name="my method, noise", images="three"))
+print(compare_with_paper(results, name="my method, noise", images="three frames"))
 save(results[0], "seed1.json")                                     # load("seed1.json") reads it again
 plot(results[0], "seed1.png")                                      # imagined against true changes, needs the [plot] extra
 ```
@@ -205,7 +196,7 @@ so that single images can be read quickly. The same data can be seen on [Hugging
 
 `expert` has little variation in the actions (standard deviation of the acceleration 0.38 m/s² over `transitions`). In `noise`, strong noise is added to the actions while driving
 (2.06 m/s² in total). Over all rows it is 0.65 and 2.11 m/s², since the driver often brakes hard in the first second. Nobody would drive like this on a real road.
-A few drives of `noise` are not enough: in our simulator, the effect of our models (three frames and previous actions) is still reversed after one step when half of the drives contain it.
+A few drives of `noise` are not enough: in our simulator, the effect of our models that predict latents (three frames and previous actions) is still reversed after one step when half of the drives contain it.
 Noise of 0.86 m/s² in every drive is enough, 0.43 m/s² is not. If you mix `expert` and `noise`, report the share.
 
 ### Test states
@@ -233,13 +224,13 @@ Moments below 3 m/s, beyond 60 m or with more than 5 m/s² are left out. Change 
 same names. For our expert drives with gaps up to 200 m (`--farthest 200`):
 
 ```
-one image      -12.71 [-13.25, -12.20]  reversed
-three images     0.01 [-0.07, 0.08]  no clear sign
+single frame   -12.71 [-13.25, -12.20]  reversed
+three frames     0.01 [-0.07, 0.08]  no clear sign
 ```
 
-This is a regression, not a world model. It shows what the simplest model would conclude from the data. For recorded driving it was reversed for one image in all nine datasets
-that we tried. A positive value for three images does **not** show that a world model with three images learns the correct effect:
-in the paper, this was often not the case. Errors in the recorded positions can also make the value for three images positive.
+This is a regression, not a world model. It shows what the simplest model would conclude from the data. For recorded driving it was reversed for a single frame in all nine datasets
+that we tried. A positive value for three frames does **not** show that a world model with three frames learns the correct effect:
+in the paper, this was often not the case. Errors in the recorded positions can also make the value for three frames positive.
 
 ## Data
 

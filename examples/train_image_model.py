@@ -3,7 +3,7 @@
     pip install "driving-action-effect[examples,images] @ git+https://github.com/jewelben/driving-action-effect"
     hf auth login                                                       # once, after accepting the terms of the dataset
     python train_image_model.py --data noise --images 3                 # noise on the driver's actions, visible motion
-    python train_image_model.py --data expert --images 1                # normal driving, one image
+    python train_image_model.py --data expert --images 1                # normal driving, single frame
 
 Training needs a GPU with about 10 GB and took 25 minutes on an RTX PRO 5000. This is the image model of the paper: it sees the last image (or the last three with the two actions
 between them) and the action, and generates the next image with flow matching (Lipman et al. 2022).
