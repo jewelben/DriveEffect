@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from .measure import action_effect_ratio
+from .measure import action_effect_ratio, array
 from .simulator import load_test
 
 PER_METER, EGO, LANES = 6.0, 102, np.array([4, 12, 20, 28])  # columns per meter, column of the car itself, center row of each lane
@@ -34,7 +34,7 @@ def measure_gap(images, batch=2000):
     gap is the distance to the car ahead in the same lane, side the position of the car itself across the road. NaN where no car is found.
     On the real later images of the simulator, the change of the gap is read as 0.99 to 1.02 times the true one.
     """
-    images = np.asarray(images)
+    images = array(images)
     if images.ndim != 3 or images.shape[1:] != (32, 512):
         raise ValueError(f"Expected images of the shape [n, 32, 512], got {images.shape}")
     if not len(images):
@@ -127,7 +127,7 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
         i = chosen[n:n + batch] if batch else chosen[n]
         shape = (*np.shape(i), alternatives, last, 32, 512)
         for d in range(draws):
-            images = np.asarray(generate(test["images"][i], test["past_actions"][i], test["actions"][i][..., :last, :], d))
+            images = array(generate(test["images"][i], test["past_actions"][i], test["actions"][i][..., :last, :], d))
             if images.shape != shape:
                 raise ValueError(f"generate must return {list(shape)}, got {images.shape}")
             read[n:n + (batch or 1), :, d] = measure_gap(images.reshape(-1, 32, 512))[0].reshape(-1, alternatives, last)

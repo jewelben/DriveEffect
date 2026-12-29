@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Models can return PyTorch tensors, also with gradients, from a GPU or in `bfloat16`
+- `check_wrapper(..., seed=2)` checks a model on the drives that it was trained on. Before, it always used those of seed 1
+- The training images are also unpacked on Windows
+- The README shows when to use this tool, the dataset or the code of the paper
+
+The measurement has not changed.
+
 ## 0.2.2
 
 - `evaluate` and `evaluate_images` accept test files with any number of changed actions per state, not only 25. The results for our test states have not changed

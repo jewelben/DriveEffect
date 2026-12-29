@@ -7,6 +7,6 @@ from .dataset import DatasetCheck, check_dataset, check_table
 from .seeds import PAPER, Seeds, compare_with_paper, load, over_seeds, save
 from .plot import plot
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 __all__ = ["Effect", "action_effect_ratio", "true_gap_change", "fit_reader", "REFERENCE", "check_wrapper", "evaluate", "evaluate_images", "measure_gap", "load_test", "training_images",
            "DatasetCheck", "check_dataset", "check_table", "PAPER", "Seeds", "compare_with_paper", "load", "over_seeds", "save", "plot"]

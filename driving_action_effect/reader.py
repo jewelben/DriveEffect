@@ -5,6 +5,8 @@ from sklearn.model_selection import GroupKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .measure import array
+
 PENALTIES = (0.01, 0.1, 1.0, 10.0, 100.0, 1000.0)
 
 
@@ -14,7 +16,7 @@ def fit_reader(latents, values, drive):
     The penalty with the smallest error over five folds of whole drives is used. Fit the reader on real images only, never on
     imagined ones, and on drives that are not used for the test.
     """
-    latents, values, drive = np.asarray(latents), np.asarray(values, float), np.asarray(drive)
+    latents, values, drive = array(latents), array(values, float), array(drive)
     if not (np.isfinite(latents).all() and np.isfinite(values).all() and values.std() > 0):
         raise ValueError("The latents and values must be finite, and the values must vary")
     mean, scale = values.mean(), values.std()

@@ -43,6 +43,34 @@ def test_interval_covers_the_effect_about_as_often_as_it_says():
     assert 0.88 <= hits / 200 <= 0.99
 
 
+class Tensor:
+    """Behaves like a PyTorch tensor with gradients on a GPU: NumPy may only read it after detach and cpu."""
+
+    def __init__(self, x, steps=("detach", "cpu")):
+        self.x, self.steps, self.dtype = x, steps, "torch.float32"
+
+    def __getattr__(self, name):
+        if self.steps and name == self.steps[0]:
+            return lambda: Tensor(self.x, self.steps[1:])
+        raise AttributeError(name)
+
+    def __array__(self, dtype=None, copy=None):
+        if self.steps:
+            raise RuntimeError(f"call {self.steps[0]} first")
+        return np.asarray(self.x, dtype)
+
+
+def test_tensors_are_accepted():
+    e = action_effect_ratio(Tensor(TRUE), Tensor(0.5 * TRUE), Tensor(TRUE), DRIVE)
+    assert e.ratio == pytest.approx(0.5) and e.ceiling == pytest.approx(1)
+
+
+def test_torch_tensors_are_accepted():
+    torch = pytest.importorskip("torch")
+    e = action_effect_ratio(torch.tensor(TRUE), torch.tensor(0.5 * TRUE, dtype=torch.bfloat16, requires_grad=True), drive=torch.tensor(DRIVE))
+    assert e.ratio == pytest.approx(0.5, abs=0.01)
+
+
 def test_braking_opens_the_gap():
     assert true_gap_change(-1.0, 0.5) == pytest.approx(0.125) and true_gap_change([1.0, 2.0], 1.0) == pytest.approx([-0.5, -1.0])
 

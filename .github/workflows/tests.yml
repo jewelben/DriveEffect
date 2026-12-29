@@ -7,12 +7,16 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.system }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        system: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - {system: windows-latest, python: "3.12"}
+          - {system: macos-latest, python: "3.12"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

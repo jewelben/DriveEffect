@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .measure import action_effect_ratio
+from .measure import action_effect_ratio, array
 from .reader import fit_reader
 
 # Action-effect ratio after one and five steps. The examples are the four models that come with the tool; the paper gives means over 8 (one
@@ -72,6 +72,7 @@ def unpack(files, folder):
             columns.append(rows.drop_columns(["image"]))
             at += len(rows)
     images.flush()
+    del images  # Windows cannot rename a file that is still open
 
     def column(name, kind, empty=None):
         x = [c.column(name) for c in columns]
@@ -110,16 +111,16 @@ def training_images(name, seed=1, split="train", data=None):
 
 
 def latents_of(model, images, batch):
-    out = [np.asarray(model.encode(images[i:i + batch]), dtype=np.float64) for i in range(0, len(images), batch)]
+    out = [array(model.encode(images[i:i + batch]), np.float64) for i in range(0, len(images), batch)]
     if out[0].ndim != 2 or len(out[0]) != min(batch, len(images)):
         raise ValueError(f"encode must return one latent vector per image, got {out[0].shape} for {min(batch, len(images))} images")
     return np.concatenate(out)
 
 
-def check_wrapper(model, trained_on, data=None, moments=300, seed=0):
+def check_wrapper(model, trained_on, data=None, moments=300, seed=1):
     """Whether encode and imagine receive the inputs that the model was trained with: errors of one imagined step on training drives.
 
-    trained_on: "expert" or "noise", the drives that the model was trained on.
+    trained_on: "expert" or "noise", the drives that the model was trained on, and seed: 1, 2 or 3, as for training_images.
 
     Returns {"error", "error_other_actions", "error_no_change"}: the mean squared error of the imagined latent, the same with the actions of other
     moments, and the error of keeping the current latent. "error" should be about as large as the prediction loss of this model at
@@ -127,14 +128,14 @@ def check_wrapper(model, trained_on, data=None, moments=300, seed=0):
     scaling of the images. "error_other_actions" should be larger than "error". If it is equal, the model never receives the current action,
     and if it is smaller, the actions probably arrive in a wrong form. A warning says so in each of these cases.
     """
-    d = training_images(trained_on, data=data)
-    rng = np.random.default_rng(seed)
+    d = training_images(trained_on, seed=seed, data=data)
+    rng = np.random.default_rng(0)
     rows = np.sort(rng.choice(d["transitions"], moments, replace=False))
     truth, now = (latents_of(model, np.asarray(d["images"][rows + k]), 250) for k in (1, 0))
     errors = []
     for i, z in zip(rows, truth):  # the recorded action and 24 of other moments, as many alternatives as in the test
         actions = d["action"][np.r_[i, rng.choice(d["transitions"], 24)]][:, None].astype(float)
-        imagined = np.asarray(model.imagine(np.array(d["images"][i - 2:i + 1]), d["action"][i - 2:i].astype(float), actions))
+        imagined = array(model.imagine(np.array(d["images"][i - 2:i + 1]), d["action"][i - 2:i].astype(float), actions))
         errors.append(((imagined[:, 0] - z) ** 2).mean(1))
     errors = np.stack(errors)
     error, other, still = float(errors[:, 0].mean()), float(errors[:, 1:].mean()), float(np.mean((now - truth) ** 2))
@@ -150,7 +151,7 @@ def check_wrapper(model, trained_on, data=None, moments=300, seed=0):
 def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=True):
     """Action-effect ratio for the gap to the car ahead: {steps: Effect}.
 
-    model needs two functions that take and return NumPy arrays:
+    model needs two functions that take NumPy arrays and return NumPy arrays or PyTorch tensors:
 
     encode(images)                          [n, 32, 512] uint8 -> [n, d]
         one latent vector per image
@@ -172,7 +173,7 @@ def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=Tru
     chosen = np.unique(np.linspace(0, len(test["images"]) - 1, states).astype(int))
     imagined, real, alternatives = [], [], test["actions"].shape[1]  # 25 in our test states
     for n, i in enumerate(chosen):
-        z = np.asarray(model.imagine(test["images"][i], test["past_actions"][i], test["actions"][i, :, :last]), dtype=np.float64)
+        z = array(model.imagine(test["images"][i], test["past_actions"][i], test["actions"][i, :, :last]), np.float64)
         if z.ndim != 3 or z.shape[:2] != (alternatives, last):
             raise ValueError(f"imagine must return [{alternatives}, {last}, d], got {z.shape}")
         imagined.append(read(z[:, np.array(steps) - 1].reshape(-1, z.shape[-1])).reshape(alternatives, len(steps)))

@@ -25,7 +25,8 @@ result = action_effect_ratio(
 print(result)                                                 # AER, 95% interval, and what it means
 ```
 
-`seconds` must be the time from the change of the action to the image from which the gap is read. If you change several actions per
+`seconds` must be the time from the change of the action to the image from which the gap is read. For 1 m/s² and 0.5 s, `true_gap_change` gives 0.125 m.
+In our simulator, the true change is 0.120 m, since it moves the cars in steps of 0.02 s. If you change several actions per
 moment, give `true` and `imagined` as [moments, actions].
 
 The printed words are only about the sign, and whether the interval excludes 0. The size is in the ratio: −0.03 is reversed, but close to zero.
@@ -75,12 +76,12 @@ class MyModel:
         # both: acceleration in m/s², then steering in rad
         ...                                    # -> [25, steps, d], in the space of encode
 
-print(check_wrapper(MyModel(), trained_on="expert"))   # first: does the model receive what it was trained with?
+print(check_wrapper(MyModel(), trained_on="expert", seed=1))   # first: does the model receive what it was trained with?
 for steps, effect in evaluate(MyModel()).items():
     print(steps, effect)
 ```
 
-All inputs and outputs are NumPy arrays. **Run `check_wrapper` first.** With a wrong order, unit or timing of the actions, or images scaled in another
+All inputs are NumPy arrays. Outputs can be NumPy arrays or PyTorch tensors, also from a GPU. **Run `check_wrapper` first.** With a wrong order, unit or timing of the actions, or images scaled in another
 way than in training, `evaluate` still gives plausible effects. `check_wrapper` imagines one step on the training drives:
 
 - `error` should be about as large as your prediction loss at the end of training, and below `error_no_change`.
@@ -239,7 +240,7 @@ non-commercial use only, and please cite the paper), with a free account, and lo
 
 ```bash
 pip install huggingface_hub
-hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 7 GB
+hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 11 GB
 hf download jewelben/driving-action-effect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.7 GB
 ```
 
@@ -249,5 +250,6 @@ The data are in one folder. Give its path as `data=...`, or in the environment v
 test.npz                      0.3 GB   test states
 models/*.safetensors          0.4 GB   example models
 {expert,noise}/*.parquet      3.0 GB each   training drives of seeds 1 to 3 (1 GB per seed), validation drives (0.1 GB)
+table1/*.safetensors          3.9 GB   the models of Table 1 with expert drives and with noise, for the code of the paper
 test_states/*.parquet         9 MB     the test states as a table to look at
 ```

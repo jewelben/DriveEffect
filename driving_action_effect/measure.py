@@ -8,6 +8,14 @@ LOWEST_CEILING = {1: 0.5, 5: 0.7}  # the limits of the paper, by number of steps
 SMALL = 0.1  # below this size, the words say that the effect is close to zero
 
 
+def array(x, dtype=None):
+    """NumPy array of anything like an array, also of a PyTorch tensor that has gradients, lies on a GPU or uses bfloat16."""
+    if hasattr(x, "detach"):
+        x = x.detach().cpu()
+        x = x.float() if str(x.dtype) == "torch.bfloat16" else x  # NumPy does not know this type
+    return np.asarray(x, dtype)
+
+
 def sign(value, interval):
     low, high = interval
     text = "reversed" if high < 0 else "correct sign" if low > 0 else "no clear sign"
@@ -78,12 +86,12 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
 
     The effect is the slope of the imagined on the true change through the origin, so large true changes count more.
     """
-    true, imagined = np.asarray(true, float), np.asarray(imagined, float)
+    true, imagined = array(true, float), array(imagined, float)
     if true.ndim == 0:  # the same action was changed everywhere
         true = np.full(imagined.shape, true)
     if true.shape != imagined.shape or true.ndim == 0:
         raise ValueError(f"true {true.shape} and imagined {imagined.shape} need the same shape")
-    group = np.arange(len(true)) if drive is None else np.unique(np.asarray(drive), return_inverse=True)[1].reshape(-1)
+    group = np.arange(len(true)) if drive is None else np.unique(array(drive), return_inverse=True)[1].reshape(-1)
     if len(group) != len(true):
         raise ValueError(f"drive needs one label for each of the {len(true)} entries of the first axis, got {len(group)}")
     group = np.broadcast_to(group.reshape(-1, *[1] * (true.ndim - 1)), true.shape)
@@ -99,7 +107,7 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
         raise ValueError("At least two drives are needed for an interval")
     ceiling = None
     if real is not None:
-        real = np.asarray(real, float)
+        real = array(real, float)
         if real.shape != true.shape or not np.isfinite(real[keep]).all():
             raise ValueError("real needs the shape of true, and finite values wherever the true change is known")
         ceiling = float(a @ real[keep] / (a @ a))
@@ -116,5 +124,6 @@ def true_gap_change(acceleration_change, seconds):
     acceleration_change is one number or one per moment, negative for braking. seconds is how long the change is held until the gap is read.
 
     For recordings, where nobody drove the changed action. It assumes that the car ahead does not react to the car behind it.
+    1 m/s^2 for 0.5 s gives 0.125 m. In our simulator it is 0.120 m, since it moves the cars in steps of 0.02 s.
     """
-    return -0.5 * np.asarray(acceleration_change, float) * np.asarray(seconds, float) ** 2
+    return -0.5 * array(acceleration_change, float) * array(seconds, float) ** 2

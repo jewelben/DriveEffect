@@ -8,7 +8,13 @@ World models trained on expert driving can learn the opposite. An expert brakes 
 together with a shrinking gap. A model that cannot see the closing speed then imagines that braking *causes* the gap to shrink.
 
 This tool measures the **action-effect ratio (AER)**: the effect of an action that the model imagines, divided by the true effect.
-**1** is correct, **0** means that the model ignores the action, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models*.
+**1** is correct, **0** means that the model ignores the action, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models* ([project page](https://jewelben.vercel.app/reversed-action-effects)).
+
+| To … | use |
+|---|---|
+| test your own world model, or check a dataset before training | **the tool, this repository** |
+| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/driving-action-effect) |
+| repeat the results of the paper | [the code of the paper](https://github.com/jewelben/reversed-action-effects) |
 
 ## Try it
 
@@ -93,6 +99,8 @@ and over eight for those that predict latents from a single frame:
 
 A negative value is the wrong sign. Noise and visible motion together correct it for both types of model. The model that generates images also learns the correct sign from motion alone, but only because of
 other cars, to which the expert hardly reacts. With images of only the car ahead, its effect is reversed as well (−8.6 after 0.5 s).
+
+The models behind these rows are in the [dataset](https://huggingface.co/datasets/jewelben/driving-action-effect#models-of-table-1), and the [code of the paper](https://github.com/jewelben/reversed-action-effects) tests them.
 
 For your own method, train on `seed=1`, `2` and `3`, and report the interval over the three models. `compare_with_paper` prints them next to these rows.
 
