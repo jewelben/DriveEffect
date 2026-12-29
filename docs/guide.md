@@ -240,7 +240,7 @@ non-commercial use only, and please cite the paper), with a free account, and lo
 
 ```bash
 pip install huggingface_hub
-hf download jewelben/DriveEffect --repo-type dataset --local-dir data                                          # all, 11 GB
+hf download jewelben/DriveEffect --repo-type dataset --local-dir data                                          # all, 13 GB
 hf download jewelben/DriveEffect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.7 GB
 ```
 
@@ -251,5 +251,6 @@ test.npz                      0.3 GB   test states
 models/*.safetensors          0.4 GB   example models
 {expert,noise}/*.parquet      3.0 GB each   training drives of seeds 1 to 3 (1 GB per seed), validation drives (0.1 GB)
 table1/*.safetensors          3.9 GB   the models of Table 1 with expert drives and with noise, for the code of the paper
+table1/test-{2..8}.npz        1.9 GB   test states for these models of seeds 2 to 8. New models are always tested on test.npz
 test_states/*.parquet         9 MB     the test states as a table to look at
 ```
