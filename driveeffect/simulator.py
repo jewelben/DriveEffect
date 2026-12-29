@@ -1,6 +1,7 @@
 """Test a world model that was trained on the images of our highway simulator."""
 import os
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,7 @@ REFERENCE = {
 # The same for the two example models that generate images.
 REFERENCE_IMAGES = {"image-expert-one-frame": {1: -18.27, 5: -3.17}, "image-noise-three-frames": {1: 1.06, 5: 1.01}}
 
-REPOSITORY, REVISION = "jewelben/DriveEffect", "1cfc16ffc835a7b443b371c32359def9d28965ae"  # a fixed version, so that results stay comparable
+REPOSITORY, REVISION = "jewelben/DriveEffect", "68b20f2189c88aae03ccdf394b1d72e3b004ba7b"  # a fixed version, so that results stay comparable
 DATA_VERSION = "v1.1"  # its name on Hugging Face
 MEGABYTES = {"test.npz": 274, "-00000-of-00003.parquet": 379, "-00001-of-00003.parquet": 379, "-00002-of-00003.parquet": 226, "-00000-of-00001.parquet": 76}
 
@@ -129,8 +130,9 @@ def check_wrapper(model, trained_on, data=None, moments=300, seed=1):
     Returns {"error", "error_other_actions", "error_no_change"}: the mean squared error of the imagined latent, the same with the actions of other
     moments, and the error of keeping the current latent. "error" should be about as large as the prediction loss of this model at
     the end of its training, and below "error_no_change". If it is larger, check the order, unit and timing of the actions and the
-    scaling of the images. "error_other_actions" should be larger than "error". If it is equal, the model never receives the current action,
-    and if it is smaller, the actions probably arrive in a wrong form. A warning says so in each of these cases.
+    scaling of the images. "error_other_actions" should be larger than "error". If both are nearly equal, the current
+    action does not reach the model, or the model has not learned to use it yet. If it is smaller, the actions probably arrive in a wrong form.
+    A warning is only printed for a larger error than "error_no_change", exactly equal errors, and a smaller "error_other_actions".
     """
     d = training_images(trained_on, seed=seed, data=data)
     rng = np.random.default_rng(0)
@@ -189,8 +191,8 @@ def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=Tru
     def change(x):  # the first alternative is the original action
         return x[:, 1:] - x[:, :1]
     true = test["gap"][chosen][:, :, at]
-    out = {s: action_effect_ratio(change(true)[..., k], change(np.stack(imagined))[..., k], change(np.stack(real))[..., k], test["drive"][chosen], steps=s)
-           for k, s in enumerate(steps)}
+    out = {s: replace(action_effect_ratio(change(true)[..., k], change(np.stack(imagined))[..., k], change(np.stack(real))[..., k], test["drive"][chosen], steps=s),
+                      states=len(chosen)) for k, s in enumerate(steps)}
     if progress:
         print(f"The gap is read from single images with an R^2 of {r2:.2f}.")
     return out

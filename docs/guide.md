@@ -29,6 +29,12 @@ print(result)                                                 # AER, 95% interva
 In our simulator, the true change is 0.120 m, since it moves the cars in steps of 0.02 s. If you change several actions per
 moment, give `true` and `imagined` as [moments, actions].
 
+**A wrong `seconds` or unit changes the size, not the sign.** With `seconds=1` instead of 0.5, a correct model gets 0.25 and is still called "correct sign". So check both if the
+ratio is far from 1.
+
+**If your model starts from random noise, use the same noise for both futures,** or average many draws. Otherwise the difference between two random futures hides the small effect of the
+action, and the interval becomes wide.
+
 The printed words are only about the sign, and whether the interval excludes 0. The size is in the ratio: −0.03 is reversed, but close to zero.
 Moments for which the gap could not be read are left out if `true` is NaN there.
 
@@ -85,10 +91,10 @@ All inputs are NumPy arrays. Outputs can be NumPy arrays or PyTorch tensors, als
 way than in training, `evaluate` still gives plausible effects. `check_wrapper` imagines one step on the training drives:
 
 - `error` should be about as large as your prediction loss at the end of training, and below `error_no_change`.
-- `error_other_actions` is the same with the actions of other moments, and should be larger than `error`. If it is equal, the current action never reaches
-  your model. If it is smaller, the actions probably arrive in a wrong form, e.g. swapped.
+- `error_other_actions` is the same with the actions of other moments, and should be larger than `error`. If both are nearly equal, the current action
+  does not reach your model, or the model has not learned to use it yet. If it is smaller, the actions probably arrive in a wrong form, e.g. swapped.
 
-A warning is printed in these cases.
+A warning is printed if `error` is not below `error_no_change`, if the first two are exactly equal, or if `error_other_actions` is smaller. Compare them yourself if they are close.
 
 | Mistake in our examples with three frames | Error, compared with the correct wrapper |
 |---|---|
@@ -108,6 +114,10 @@ A model that sees a single frame uses `images[-1]` only.
 
 **This test is only for models that were trained on our images.** They are simple drawings from above, which a model trained on
 camera images has never seen. For such a model, use part 1.
+
+**If the result is "not interpreted"**, the gap can't be read well enough from your latents. `evaluate` fits a linear (ridge) regression from your latents to the gap on 5,000 real
+images, and the ceiling is the share of the true effect that it finds in the latents of the real later images. It says nothing about the actions. A larger latent can help, or all
+patch tokens in place of their mean. In any case, report the ceiling with the result.
 
 ### Models that generate images
 
@@ -163,7 +173,7 @@ Our models of seeds 1 to 3 were trained on exactly these transitions. Choose set
 from driveeffect import compare_with_paper, evaluate, plot, save
 
 results = [evaluate(model) for model in models]                    # three models, trained on seeds 1, 2 and 3
-print(compare_with_paper(results, name="my method, noise", images="three frames"))
+print(compare_with_paper(results, name="my method, noise", images="three frames"))   # marked as a quick look with fewer than 300 states
 save(results[0], "seed1.json")                                     # load("seed1.json") reads it again
 plot(results[0], "seed1.png")                                      # imagined against true changes, needs the [plot] extra
 ```
@@ -181,7 +191,7 @@ pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"
 
 `training_images(name, seed=1)` returns a dictionary for `expert` or `noise`. `split="validation"` gives 100 other drives that none of our models was trained on.
 Rows are images, 0.5 s apart, in order within each drive. The first call downloads 1 GB and unpacks it to 1.7 GB in `~/.cache/driveeffect`,
-so that single images can be read quickly. The same data can be seen on [Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) or loaded with `datasets.load_dataset`.
+so that single images can be read quickly. To keep them elsewhere, set `XDG_CACHE_HOME` for the unpacked images and `HF_HOME` for the downloads. The same data can be seen on [Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) or loaded with `datasets.load_dataset`.
 
 | Key | Shape | Content |
 |---|---|---|

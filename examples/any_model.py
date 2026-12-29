@@ -1,9 +1,9 @@
-"""Measure the action-effect ratio of any driving world model, trained on any data. Copy this file and replace MyModel and read_gap.
+"""Measure the action-effect ratio of any driving world model, trained on any data. Copy this file and replace the three parts marked REPLACE.
 
     pip install git+https://github.com/jewelben/DriveEffect
     python any_model.py
 
-It runs in a second, without data or a GPU, since the model and the images below are made up: an image is one row of pixels along the lane, and the
+It runs in a second, without data or a GPU, since the models and the images below are made up: an image is one row of pixels along the lane, and a
 model imagines the image 0.5 s later. One model has the correct effect, the other one the reversed effect. The steps are the same for your model:
 
     1. choose moments of drives that were not used for training
@@ -46,6 +46,11 @@ class MyModel:
         return draw(gap, moment["noise"])          # a model with random noise has to use the same noise for both actions
 
 
+def real_image(moment, acceleration):
+    """The image that really follows, which only a simulator can give for both actions. With recordings, delete this function and the lines with "real" in measure."""
+    return draw(moment["gap"] - moment["closing"] * SECONDS + true_gap_change(acceleration, SECONDS), moment["noise"])
+
+
 def moments(drives=40, each=10):
     """REPLACE: moments of recorded drives, with what your model needs to imagine the future."""
     rng = np.random.default_rng(0)
@@ -55,16 +60,20 @@ def moments(drives=40, each=10):
 
 def measure(model, chosen, change=-1.0):
     """change: how much harder the car accelerates in the second future (m/s², negative: it brakes harder)."""
-    gaps, real = [], []
+    gaps = []
+    real = []
     for m in chosen:
         actions = (m["acceleration"], m["acceleration"] + change)
         gaps.append([read_gap(model.imagine(m, a)) for a in actions])
-        # Only possible in a simulator: the gaps that read_gap finds in the real images after both actions. With recordings, leave out real=.
-        real.append([read_gap(MyModel(effect=1).imagine(m, a)) for a in actions])
-    gaps, real = np.array(gaps), np.array(real)
+        real.append([read_gap(real_image(m, a)) for a in actions])
+    gaps = np.array(gaps)
+    real = np.array(real)
     true = np.full(len(gaps), true_gap_change(change, SECONDS))    # +0.125 m: braking harder opens the gap
     true[~np.isfinite(gaps).all(1)] = np.nan                       # moments in which no gap was found are left out
-    return action_effect_ratio(true=true, imagined=gaps[:, 1] - gaps[:, 0], real=real[:, 1] - real[:, 0], drive=[m["drive"] for m in chosen], steps=1)
+    return action_effect_ratio(
+        true=true, imagined=gaps[:, 1] - gaps[:, 0],
+        real=real[:, 1] - real[:, 0],                              # how well read_gap finds the change in real images, 1 is perfect
+        drive=[m["drive"] for m in chosen], steps=1)
 
 
 if __name__ == "__main__":

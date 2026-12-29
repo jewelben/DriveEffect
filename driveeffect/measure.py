@@ -1,4 +1,5 @@
 """The action-effect ratio (AER): the effect of an action that a world model imagines, divided by the true effect."""
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -43,6 +44,7 @@ class Effect:
     pairs: int
     drives: int
     measurable: float | None = None  # share of the pairs in which the gap was found, only for generated images
+    states: int | None = None       # number of test states, from evaluate and evaluate_images. Results are reported with all 300
     points: tuple | None = field(default=None, repr=False, compare=False)  # (true changes, imagined changes), for the figure
 
     @property
@@ -111,6 +113,9 @@ def action_effect_ratio(true, imagined, real=None, drive=None, steps=1, lowest_c
         if real.shape != true.shape or not np.isfinite(real[keep]).all():
             raise ValueError("real needs the shape of true, and finite values wherever the true change is known")
         ceiling = float(a @ real[keep] / (a @ a))
+        if ceiling > 2:
+            warnings.warn(f"The change read from the real later images is {ceiling:.1f} times the true change, but should be about the same. Check the "
+                          "units, and that seconds is the time until these images")
     if lowest_ceiling is None:
         lowest_ceiling = LOWEST_CEILING[1 if steps == 1 else 5]
     changed = a != 0

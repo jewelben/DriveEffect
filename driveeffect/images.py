@@ -140,5 +140,5 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
     out = {}
     for k, s in enumerate(steps):
         true, drive = test["gap"][chosen][:, :, at[k]], test["drive"][chosen]
-        out[s] = replace(compared(true, read[..., s - 1], drive, s), ceiling=compared(true, real[..., k], drive, s).ratio)
+        out[s] = replace(compared(true, read[..., s - 1], drive, s), ceiling=compared(true, real[..., k], drive, s).ratio, states=len(chosen))
     return out

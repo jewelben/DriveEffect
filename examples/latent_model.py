@@ -62,7 +62,7 @@ def main():
     results = []
     for seed in a.seeds:
         model = MyModel(training_images(a.data, seed=seed))
-        print(f"seed {seed}, errors of one step on the training drives:", {k: round(v, 3) for k, v in check_wrapper(model, a.data, seed=seed).items()})
+        print(f"seed {seed}, errors of one step on the training drives:", {k: float(f"{v:.3g}") for k, v in check_wrapper(model, a.data, seed=seed).items()})
         results.append(evaluate(model, states=a.states, progress=False))
         for steps, effect in results[-1].items():
             print(f"  after {steps * 0.5:g} s: {effect}")

@@ -2,12 +2,13 @@
 
 ## 0.3.0
 
-- New name: DriveEffect, `pip install driveeffect`
+- New name: DriveEffect, `import driveeffect`
 - Models can return PyTorch tensors, also with gradients, from a GPU or in `bfloat16`
 - `check_wrapper(..., seed=2)` checks a model on the drives that it was trained on. Before, it always used those of seed 1
 - The training images are also unpacked on Windows
 - Two new examples to copy: `examples/any_model.py` for any model and any data, and `examples/latent_model.py` for models that predict latents
-- The README says how to report a result. `save` also writes the version of the data
+- The README says how to report a result. `save` also writes the version of the data and the number of test states, and `compare_with_paper` marks results with fewer than 300 states
+- A warning if the change read from the real images is more than twice the true change, which points to a wrong unit or time
 - `load_test(seed=2)` gives the test states with which the paper tests its models of this seed, and `evaluate(..., test=...)` uses other test states
 - The README shows when to use this tool, the dataset or the code of the paper
 

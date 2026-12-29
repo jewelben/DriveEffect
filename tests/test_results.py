@@ -146,3 +146,12 @@ def test_the_limits_of_the_table_check_can_be_changed(tmp_path):
 def test_one_result_is_not_a_list():
     with pytest.raises(TypeError, match="list"):
         over_seeds({1: None})
+
+
+def test_a_quick_look_is_marked(tmp_path):
+    from dataclasses import replace
+    full = [{k: replace(r, states=300) for k, r in results(1.0, seed=s).items()} for s in (0, 1)]
+    quick = [full[0], {k: replace(r, states=60) for k, r in full[1].items()}]
+    save(quick[1], tmp_path / "quick.json")
+    assert load(tmp_path / "quick.json")[1].states == 60 and over_seeds(quick)[1].states == 60
+    assert "quick look" not in compare_with_paper(full) and "quick look, 60 of 300 test states" in compare_with_paper(quick)

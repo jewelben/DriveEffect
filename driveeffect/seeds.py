@@ -22,7 +22,8 @@ PAPER = {  # training data, what the model sees, what it predicts
     ("expert with noise", "three frames", "images"): {"seeds": 5, 1: (0.99, 0.02), 5: (0.78, 0.02)},
     ("expert with noise", "three frames + actions", "images"): {"seeds": 5, 1: (1.05, 0.01), 5: (1.01, 0.00)},
 }
-KEPT = ("ratio", "interval", "correct_sign", "ceiling", "lowest_ceiling", "pairs", "drives", "measurable")
+STATES = 300  # test states of the standard test
+KEPT = ("ratio", "interval", "correct_sign", "ceiling", "lowest_ceiling", "pairs", "drives", "measurable", "states")
 
 
 def save(results, path, **about):
@@ -51,6 +52,7 @@ class Seeds:
     ceiling: float | None  # means over the models
     lowest_ceiling: float
     measurable: float | None
+    states: int | None = None  # the smallest number of test states among the models
 
     @property
     def verdict(self):
@@ -84,7 +86,8 @@ def over_seeds(results):
         def mean(name):
             values = [getattr(e, name) for e in effects]
             return None if None in values else float(np.mean(values))
-        out[steps] = Seeds(float(x.mean()), (float(x.mean() - half), float(x.mean() + half)), tuple(x.tolist()), mean("ceiling"), effects[0].lowest_ceiling, mean("measurable"))
+        out[steps] = Seeds(float(x.mean()), (float(x.mean() - half), float(x.mean() + half)), tuple(x.tolist()), mean("ceiling"), effects[0].lowest_ceiling, mean("measurable"),
+                           min((e.states for e in effects if e.states is not None), default=None))
     return out
 
 
@@ -101,5 +104,8 @@ def compare_with_paper(results, name="yours", images=""):
     rows = [f"| {data} (paper, predicts {what}) | {seen} | {r['seeds']} | {cell(r[1])} | {cell(r[5])} |" for (data, seen, what), r in PAPER.items()]
     own = [cell((s.mean, s.interval[1] - s.mean) if (s := mine.get(k)) else None) + ("" if s is None or not s.verdict.startswith("not interpreted") else " (not interpreted)")
            for k in (1, 5)]
-    count = len(next(iter(mine.values())).values)
+    first = next(iter(mine.values()))
+    count = len(first.values)
+    if first.states is not None and first.states < STATES:
+        name += f" (quick look, {first.states} of {STATES} test states)"
     return "\n".join(["| Model | Input | Seeds | After 0.5 s | After 2.5 s |", "|---|---|---|---|---|", *rows, f"| **{name}** | {images} | {count} | {own[0]} | {own[1]} |"])

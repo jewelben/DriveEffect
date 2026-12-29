@@ -152,3 +152,9 @@ def test_names_of_drives_do_not_matter():
 @pytest.mark.parametrize("scale, words", [(-0.03, "reversed, but close to zero"), (0.02, "correct sign, but close to zero"), (-0.2, "reversed")])
 def test_small_effects_are_called_small(scale, words):
     assert action_effect_ratio(TRUE, scale * TRUE, TRUE, DRIVE).verdict == words
+
+
+def test_a_wrong_time_or_unit_is_noticed_in_the_real_images():
+    true = np.random.default_rng(0).normal(0, 1, (50, 4))
+    with pytest.warns(UserWarning, match="4.0 times the true change"):
+        action_effect_ratio(true / 4, true, real=true)

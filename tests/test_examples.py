@@ -38,3 +38,14 @@ def test_latent_model(data):
     assert check["error"] < check["error_no_change"] and check["error"] < check["error_other_actions"]
     effect = evaluate(model, states=20, progress=False)
     assert all(e.verdict == {"expert": "reversed", "noise": "correct sign"}[data] and e.ceiling == pytest.approx(1, abs=0.05) for e in effect.values())
+
+
+def test_any_model_without_a_simulator():
+    """With recordings, the lines about the real images are deleted, as the example says."""
+    text = (EXAMPLES / "any_model.py").read_text(encoding="utf-8")
+    start, middle, end = text.index("def real_image"), text.index("def moments"), text.index("def measure")
+    measure = "\n".join(line for line in text[end:].split("\n") if "real" not in line)
+    names = {"__name__": "copy"}
+    exec(text[:start] + text[middle:end] + measure, names)
+    found = names["measure"](names["MyModel"](-1), names["moments"]())
+    assert found.ratio == pytest.approx(-1, abs=0.02) and found.ceiling is None

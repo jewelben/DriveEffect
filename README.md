@@ -110,10 +110,10 @@ The models behind these rows are in the [dataset](https://huggingface.co/dataset
 
 So that results can be compared:
 
-1. Train three models on our drives with `seed=1`, `2` and `3`, and choose settings on the validation drives (`split="validation"`), not on the test states.
+1. Train three models on `expert`, on `noise`, or three on each, with `seed=1`, `2` and `3`. Choose settings on the validation drives (`split="validation"`), not on the test states.
 2. Test each model on the 300 test states, which are the same for everyone.
 3. Report the effect after 0.5 s and 2.5 s, as the mean and the 95% interval over the three models. The interval that `evaluate` prints only covers the test drives of one model.
-4. Say what the model sees, and which version of this tool you used. DriveEffect 0.3.0 uses version v1.1 of the data, and `save` writes both into the file.
+4. Say which drives the model was trained on, what it sees, and which version of this tool you used. DriveEffect 0.3.0 uses version v1.1 of the data, and `save` writes both into the file.
 
 ```python
 from driveeffect import compare_with_paper, save
