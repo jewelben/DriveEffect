@@ -101,7 +101,7 @@ def compared(true, read, drive, steps):
     return replace(effect, measurable=float((enough & pairs).sum() / pairs.sum()))
 
 
-def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, progress=True, batch=None):
+def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, progress=True, batch=None, test=None):
     """Action-effect ratio of a model that generates images: {steps: Effect}. No latents and no reader are needed.
 
     generate(images, past_actions, actions, draw)  [3, 32, 512] uint8, [2, 2], [25, steps, 2], number -> [25, steps, 32, 512]
@@ -112,9 +112,9 @@ def evaluate_images(generate, steps=(1, 5), draws=8, data=None, states=300, prog
     Models without random noise can use draws=1.
 
     batch: give this many test states at once, which is much faster on a GPU. All inputs of generate then have the states as their first
-    axis, and the result is [states, 25, steps, 32, 512].
+    axis, and the result is [states, 25, steps, 32, 512]. test: other test states than the standard ones, in the form of load_test.
     """
-    test = load_test(data)
+    test = load_test(data) if test is None else test
     known = test["steps"].tolist()
     if not set(steps) <= set(known):
         raise ValueError(f"steps must be among {known}")

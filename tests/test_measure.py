@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from driving_action_effect import check_dataset, check_table, fit_reader, action_effect_ratio, true_gap_change
+from driveeffect import check_dataset, check_table, fit_reader, action_effect_ratio, true_gap_change
 
 RNG = np.random.default_rng(1)
 TRUE = RNG.normal(size=(60, 24))

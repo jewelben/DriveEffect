@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .measure import RESAMPLES, sign
+from .measure import RESAMPLES, array, sign
 
 
 @dataclass(frozen=True)
@@ -45,10 +45,10 @@ def check_dataset(gaps, acceleration, drive, seconds=0.5, seed=0):
     acceleration  [n]: mean acceleration of the ego car from now to the next step (m/s^2)
     drive         [n]: which drive the moment comes from. The interval draws whole drives
     """
-    gaps, acceleration = np.asarray(gaps, float), np.asarray(acceleration, float)
+    gaps, acceleration = array(gaps, float), array(acceleration, float)
     if gaps.ndim != 2 or gaps.shape[1] != 4 or len(gaps) != len(acceleration) or not (np.isfinite(gaps).all() and np.isfinite(acceleration).all()):
         raise ValueError("gaps must be [n, 4] and acceleration [n], without missing values")
-    group = np.unique(np.asarray(drive), return_inverse=True)[1].reshape(-1)
+    group = np.unique(array(drive), return_inverse=True)[1].reshape(-1)
     k = group.max() + 1
     if k < 2 or len(group) != len(gaps):
         raise ValueError("drive needs one label per moment, with at least two drives")

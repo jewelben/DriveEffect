@@ -1,6 +1,6 @@
 # Guide
 
-Details of [driving-action-effect](../README.md). In short:
+Details of [DriveEffect](../README.md). In short:
 
 1. [Any model, any data](#1-any-model-any-data): you read the gap yourself and pass arrays
 2. [Train and test in our simulator](#2-train-and-test-in-our-simulator): the test does everything, for models trained on our images
@@ -13,7 +13,7 @@ This is the part for large video models, or any model trained on other data. Cha
 imagine the result, and read the gap from what it imagines.
 
 ```python
-from driving_action_effect import action_effect_ratio, true_gap_change
+from driveeffect import action_effect_ratio, true_gap_change
 
 # gap_original, gap_changed: gap (m) read from the two imagined futures of each moment, [n]
 # drive: which drive each moment comes from, [n]
@@ -62,7 +62,7 @@ coefficients for the effect on other agents.
 Train your model on our images, then wrap it in two functions. [`examples/train_image_model.py`](../examples/train_image_model.py) shows the whole way for a small image model.
 
 ```python
-from driving_action_effect import check_wrapper, evaluate, training_images
+from driveeffect import check_wrapper, evaluate, training_images
 
 data = training_images("expert")               # or "noise"
 
@@ -114,7 +114,7 @@ camera images has never seen. For such a model, use part 1.
 They need no `encode`, no latents and no fitted reader. The gap is measured in the generated image itself:
 
 ```python
-from driving_action_effect import evaluate_images
+from driveeffect import evaluate_images
 
 def generate(images, past_actions, actions, draw):
     # the first three as in imagine. draw: use it as the seed of your random noise,
@@ -138,7 +138,7 @@ it does not work for camera images.
 
 ### Example models
 
-`python -m driving_action_effect examples` tests the four models that come with the data, each trained with one seed:
+`python -m driveeffect examples` tests the four models that come with the data, each trained with one seed:
 
 | Training data | Input | After 0.5 s | After 2.5 s |
 |---|---|---|---|
@@ -149,8 +149,8 @@ it does not work for camera images.
 
 The intervals of this tool cover the test drives of a single model.
 
-Two more examples generate images: `python -m driving_action_effect examples image-noise-three-frames image-expert-one-frame --device cuda`. With all 300 states and 8 images per action,
-each took an hour on an RTX PRO 5000 that it shared with another job. `--states 60` gives a first impression.
+Two more examples generate images: `python -m driveeffect examples image-noise-three-frames image-expert-one-frame --device cuda`. With all 300 states and 8 images per action,
+each took about 20 minutes on an RTX PRO 5000 that it shared with another job. `--states 60` gives a first impression.
 
 ### Compare your method with the paper
 
@@ -160,7 +160,7 @@ For a fair comparison, train your method three times, on `training_images(name, 
 Our models of seeds 1 to 3 were trained on exactly these transitions. Choose settings on the validation drives, not on the test states.
 
 ```python
-from driving_action_effect import compare_with_paper, evaluate, plot, save
+from driveeffect import compare_with_paper, evaluate, plot, save
 
 results = [evaluate(model) for model in models]                    # three models, trained on seeds 1, 2 and 3
 print(compare_with_paper(results, name="my method, noise", images="three frames"))
@@ -176,12 +176,12 @@ with wider intervals.
 ### Training images
 
 ```bash
-pip install "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect"
+pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"
 ```
 
 `training_images(name, seed=1)` returns a dictionary for `expert` or `noise`. `split="validation"` gives 100 other drives that none of our models was trained on.
-Rows are images, 0.5 s apart, in order within each drive. The first call downloads 1 GB and unpacks it to 1.7 GB in `~/.cache/driving-action-effect`,
-so that single images can be read quickly. The same data can be seen on [Hugging Face](https://huggingface.co/datasets/jewelben/driving-action-effect) or loaded with `datasets.load_dataset`.
+Rows are images, 0.5 s apart, in order within each drive. The first call downloads 1 GB and unpacks it to 1.7 GB in `~/.cache/driveeffect`,
+so that single images can be read quickly. The same data can be seen on [Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) or loaded with `datasets.load_dataset`.
 
 | Key | Shape | Content |
 |---|---|---|
@@ -208,12 +208,12 @@ steps, and 5,000 images with known gaps to fit the reader. Do not train on them.
 ## 3. Check a dataset before training
 
 ```python
-from driving_action_effect import check_table
+from driveeffect import check_table
 
 print(check_table(gap, speed, drive, car_ahead, seconds=0.5))
 ```
 
-or `python -m driving_action_effect dataset drives.csv` with these columns:
+or `python -m driveeffect dataset drives.csv` with these columns:
 
 - one row every `seconds`, sorted by time within each `drive`. About 0.5 s works well. From faster recordings, keep only one row every 0.5 s
 - `gap` in m, and NaN (empty in the file) without a car ahead, not 0
@@ -235,16 +235,16 @@ in the paper, this was often not the case. Errors in the recorded positions can 
 
 ## Data
 
-Everything is in the dataset [`jewelben/driving-action-effect`](https://huggingface.co/datasets/jewelben/driving-action-effect) on Hugging Face. Accept the terms there once (license CC BY-NC 4.0,
+Everything is in the dataset [`jewelben/DriveEffect`](https://huggingface.co/datasets/jewelben/DriveEffect) on Hugging Face. Accept the terms there once (license CC BY-NC 4.0,
 non-commercial use only, and please cite the paper), with a free account, and log in with `hf auth login`. The tool then downloads the files that it needs by itself. To get them by hand:
 
 ```bash
 pip install huggingface_hub
-hf download jewelben/driving-action-effect --repo-type dataset --local-dir data                                          # all, 11 GB
-hf download jewelben/driving-action-effect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.7 GB
+hf download jewelben/DriveEffect --repo-type dataset --local-dir data                                          # all, 11 GB
+hf download jewelben/DriveEffect --repo-type dataset --local-dir data --include "test.npz" --include "models/*"  # without training images, 0.7 GB
 ```
 
-The data are in one folder. Give its path as `data=...`, or in the environment variable `ACTION_EFFECT_DATA`.
+The data are in one folder. Give its path as `data=...`, or in the environment variable `DRIVEEFFECT_DATA`.
 
 ```
 test.npz                      0.3 GB   test states

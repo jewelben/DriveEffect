@@ -1,4 +1,4 @@
-# driving-action-effect
+# DriveEffect
 
 ![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](docs/teaser.png)
 
@@ -13,14 +13,14 @@ This tool measures the **action-effect ratio (AER)**: the effect of an action th
 | To … | use |
 |---|---|
 | test your own world model, or check a dataset before training | **the tool, this repository** |
-| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/driving-action-effect) |
+| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) |
 | repeat the results of the paper | [the code of the paper](https://github.com/jewelben/reversed-action-effects) |
 
 ## Try it
 
 ```bash
-pip install git+https://github.com/jewelben/driving-action-effect
-python -m driving_action_effect demo
+pip install git+https://github.com/jewelben/DriveEffect
+python -m driveeffect demo
 ```
 
 This takes a few seconds and needs no download and no GPU. It fits a simple regression to two small tables of drives, once for an expert and once for the same expert with noise on the actions:
@@ -37,16 +37,22 @@ three frames     0.94 [0.92, 0.97]  correct sign
 
 "Single frame" sees the current gap, "three frames" also how it changed before. 1 is correct.
 
-The notebook [`examples/quickstart.ipynb`](examples/quickstart.ipynb) goes one step further: it shows the test images and tests two trained world models ([open in Colab](https://colab.research.google.com/github/jewelben/driving-action-effect/blob/main/examples/quickstart.ipynb)).
+The notebook [`examples/quickstart.ipynb`](examples/quickstart.ipynb) goes one step further: it shows the test images and tests two trained world models ([open in Colab](https://colab.research.google.com/github/jewelben/DriveEffect/blob/main/examples/quickstart.ipynb)).
 
-## Use it
+## Evaluate your own world model
 
-### Your own model, trained on any driving data
+| Your model | Copy this file and replace the model in it |
+|---|---|
+| any model, trained on any driving data | [`examples/any_model.py`](examples/any_model.py), runs in a second without data |
+| predicts latents, trained on our drives | [`examples/latent_model.py`](examples/latent_model.py), runs on a CPU |
+| generates images, trained on our drives | [`examples/train_image_model.py`](examples/train_image_model.py), needs a GPU |
+
+### Trained on any driving data
 
 Change the action at some moments, let the model imagine the result, and read the gap from what it imagines.
 
 ```python
-from driving_action_effect import action_effect_ratio, true_gap_change
+from driveeffect import action_effect_ratio, true_gap_change
 
 print(action_effect_ratio(
     true=true_gap_change(acceleration_change, seconds=0.5),  # m/s², negative for braking, held for 0.5 s
@@ -56,12 +62,12 @@ print(action_effect_ratio(
 
 This prints the ratio, its 95% interval, and what it means. [Also check how well you can read the gap](docs/guide.md#1-any-model-any-data): with a poor reader, the value can be far off for any model (argument `real=`).
 
-### A new method, compared with the paper
+### Trained on our drives
 
-Train on [our simulated drives](https://huggingface.co/datasets/jewelben/driving-action-effect), then test on 300 moments where the true outcome of 25 actions is known.
+Train on [our simulated drives](https://huggingface.co/datasets/jewelben/DriveEffect), then test on 300 moments where the true outcome of 25 actions is known.
 
 ```python
-from driving_action_effect import evaluate, evaluate_images, training_images
+from driveeffect import evaluate, evaluate_images, training_images
 
 data = training_images("noise", seed=1)      # images, actions, and which transitions to train on
 result = evaluate(model)                     # a model with latents: encode(images), imagine(images, past_actions, actions)
@@ -70,15 +76,13 @@ for steps, effect in result.items():
     print(steps, effect)                     # after 1 step (0.5 s) and 5 steps (2.5 s)
 ```
 
-The training images need the extra `[images]`, see [Install](#install).
-
-- [`examples/train_image_model.py`](examples/train_image_model.py) does all of this for a small image model in one file. Replace the model by yours.
-- [The guide](docs/guide.md#2-train-and-test-in-our-simulator) describes the inputs, `check_wrapper` against common mistakes, and the example models: `python -m driving_action_effect examples`.
+The training images need the extra `[images]`, see [Install](#install). [The guide](docs/guide.md#2-train-and-test-in-our-simulator) describes the inputs, `check_wrapper` against common mistakes, and our example
+models: `python -m driveeffect examples`.
 
 ### A dataset, before you train on it
 
 ```bash
-python -m driving_action_effect dataset drives.csv      # columns: drive, gap, speed, car_ahead
+python -m driveeffect dataset drives.csv      # columns: drive, gap, speed, car_ahead
 ```
 
 [What the columns mean](docs/guide.md#3-check-a-dataset-before-training).
@@ -100,18 +104,34 @@ and over eight for those that predict latents from a single frame:
 A negative value is the wrong sign. Noise and visible motion together correct it for both types of model. The model that generates images also learns the correct sign from motion alone, but only because of
 other cars, to which the expert hardly reacts. With images of only the car ahead, its effect is reversed as well (−8.6 after 0.5 s).
 
-The models behind these rows are in the [dataset](https://huggingface.co/datasets/jewelben/driving-action-effect#models-of-table-1), and the [code of the paper](https://github.com/jewelben/reversed-action-effects) tests them.
+The models behind these rows are in the [dataset](https://huggingface.co/datasets/jewelben/DriveEffect#models-of-table-1), and the [code of the paper](https://github.com/jewelben/reversed-action-effects) tests them.
 
-For your own method, train on `seed=1`, `2` and `3`, and report the interval over the three models. `compare_with_paper` prints them next to these rows.
+## Report a result
+
+So that results can be compared:
+
+1. Train three models on our drives with `seed=1`, `2` and `3`, and choose settings on the validation drives (`split="validation"`), not on the test states.
+2. Test each model on the 300 test states, which are the same for everyone.
+3. Report the effect after 0.5 s and 2.5 s, as the mean and the 95% interval over the three models. The interval that `evaluate` prints only covers the test drives of one model.
+4. Say what the model sees, and which version of this tool you used. DriveEffect 0.3.0 uses version v1.1 of the data, and `save` writes both into the file.
+
+```python
+from driveeffect import compare_with_paper, save
+
+save(result, "mine-1.json", seed=1)          # for each of the three models
+print(compare_with_paper(["mine-1.json", "mine-2.json", "mine-3.json"], name="my method", images="three frames"))
+```
+
+This prints the results of the paper with your method in the last row. An effect is not interpreted if the gap can't be read accurately enough from the model, and the table says so.
 
 ## Install
 
 ```bash
-pip install git+https://github.com/jewelben/driving-action-effect                                          # NumPy, SciPy and scikit-learn
-pip install "driving-action-effect[images,examples,plot] @ git+https://github.com/jewelben/driving-action-effect"  # training images, PyTorch, figures
+pip install git+https://github.com/jewelben/DriveEffect                                          # NumPy, SciPy and scikit-learn
+pip install "driveeffect[images,examples,plot] @ git+https://github.com/jewelben/DriveEffect"  # training images, PyTorch, figures
 ```
 
-The data need a free Hugging Face account. Accept the terms once on the [dataset page](https://huggingface.co/datasets/jewelben/driving-action-effect), then log in with `hf auth login`.
+The data need a free Hugging Face account. Accept the terms once on the [dataset page](https://huggingface.co/datasets/jewelben/DriveEffect), then log in with `hf auth login`.
 The tool downloads the files that it needs by itself.
 
 ## What this tool does not tell you

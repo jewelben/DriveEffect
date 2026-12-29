@@ -1,4 +1,4 @@
-"""Command line: python -m driving_action_effect demo | examples | dataset drives.csv"""
+"""Command line: python -m driveeffect demo | examples | dataset drives.csv"""
 import argparse
 import csv
 from pathlib import Path
@@ -17,8 +17,8 @@ def demo(a):
     print("""Effect of the acceleration on the gap that a regression finds in the data, divided by the true effect: 1 is correct, below 0 reversed.
 "single frame" sees the current gap, "three frames" also how it changed before.
 
-This is a regression, not a world model. To test trained world models:  python -m driving_action_effect examples
-Your own drives:  python -m driving_action_effect dataset drives.csv""")
+This is a regression, not a world model. To test trained world models:  python -m driveeffect examples
+Your own drives:  python -m driveeffect dataset drives.csv""")
 
 
 def examples(a):
@@ -69,14 +69,14 @@ def read_table(table, seconds, **limits):
     return check_table(number["gap"], number["speed"], drive, ahead, seconds, **limits)
 
 
-p = argparse.ArgumentParser(prog="python -m driving_action_effect", description="Does a driving world model learn the correct effect of an action?")
+p = argparse.ArgumentParser(prog="python -m driveeffect", description="Does a driving world model learn the correct effect of an action?")
 sub = p.add_subparsers(required=True)
 q = sub.add_parser("demo", help="see the effect in two small tables of drives, without a download")
 q.set_defaults(run=demo)
 q = sub.add_parser("examples", help="test the example models in the simulator")
 q.add_argument("name", nargs="*", choices=[*REFERENCE, *REFERENCE_IMAGES, []],
                help="default: the four that predict latents. Those that generate images (image-...) need a GPU: --device cuda")
-q.add_argument("--data", help="folder with the data (default: ACTION_EFFECT_DATA or ./data, otherwise downloaded: 274 MB, and at most 72 MB for each model)")
+q.add_argument("--data", help="folder with the data (default: DRIVEEFFECT_DATA or ./data, otherwise downloaded: 274 MB, and at most 72 MB for each model)")
 q.add_argument("--states", type=int, default=300, help="fewer test states for a quick look")
 q.add_argument("--device", default="cpu")
 q.add_argument("--save", type=Path, metavar="FOLDER", help="also write the results as JSON and a figure (needs matplotlib)")

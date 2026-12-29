@@ -18,25 +18,26 @@ REFERENCE = {
 # The same for the two example models that generate images.
 REFERENCE_IMAGES = {"image-expert-one-frame": {1: -18.27, 5: -3.17}, "image-noise-three-frames": {1: 1.06, 5: 1.01}}
 
-REPOSITORY, REVISION = "jewelben/driving-action-effect", "1cfc16ffc835a7b443b371c32359def9d28965ae"  # a fixed version, so that results stay comparable
+REPOSITORY, REVISION = "jewelben/DriveEffect", "1cfc16ffc835a7b443b371c32359def9d28965ae"  # a fixed version, so that results stay comparable
+DATA_VERSION = "v1.1"  # its name on Hugging Face
 MEGABYTES = {"test.npz": 274, "-00000-of-00003.parquet": 379, "-00001-of-00003.parquet": 379, "-00002-of-00003.parquet": 226, "-00000-of-00001.parquet": 76}
 
 
 def data_file(name, data=None):
-    """Path of one data file: in the folder `data`, in ACTION_EFFECT_DATA or in ./data. Otherwise it is downloaded once from Hugging Face."""
-    folder = data or os.environ.get("ACTION_EFFECT_DATA")
+    """Path of one data file: in the folder `data`, in DRIVEEFFECT_DATA or in ./data. Otherwise it is downloaded once from Hugging Face."""
+    folder = data or os.environ.get("DRIVEEFFECT_DATA")
     if not folder and (Path("data") / name).is_file():
         folder = "data"
     if folder:
         path = Path(folder) / name
         if not path.is_file():
-            raise FileNotFoundError(f"No {name} in {Path(folder).absolute()}. Without data=... and ACTION_EFFECT_DATA, it is downloaded automatically")
+            raise FileNotFoundError(f"No {name} in {Path(folder).absolute()}. Without data=... and DRIVEEFFECT_DATA, it is downloaded automatically")
         return path
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
     from huggingface_hub.errors import RepositoryNotFoundError  # also raised without a login, and before the terms are accepted
     which = {"repo_id": REPOSITORY, "filename": name, "repo_type": "dataset", "revision": REVISION}
     if not isinstance(try_to_load_from_cache(**which), str):
-        size = next((mb for end, mb in MEGABYTES.items() if name.endswith(end)), 45 if "image-" in name else 72)
+        size = next((mb for end, mb in MEGABYTES.items() if name.endswith(end)), 45 if "image-" in name else 274 if "test-" in name else 72)
         print(f"Downloading {name} ({size} MB) from huggingface.co/datasets/{REPOSITORY}, only once", flush=True)
     try:
         return Path(hf_hub_download(**which))
@@ -45,9 +46,12 @@ def data_file(name, data=None):
                               "then log in on this computer with: hf auth login") from e
 
 
-def load_test(data=None):
-    """The 300 test states as a dictionary of arrays (see docs/guide.md)."""
-    with np.load(data_file("test.npz", data), allow_pickle=False) as f:
+def load_test(data=None, seed=1):
+    """The 300 test states as a dictionary of arrays (see docs/guide.md).
+
+    seed 1 is the standard test for every model. The paper tests its models of the seeds 2 to 8 on states of their own, only needed to repeat its results.
+    """
+    with np.load(data_file("test.npz" if seed == 1 else f"table1/test-{seed}.npz", data), allow_pickle=False) as f:
         return {k: f[k] for k in f.files}
 
 
@@ -101,9 +105,9 @@ def training_images(name, seed=1, split="train", data=None):
         import PIL.Image  # noqa: F401
         import pyarrow.parquet  # noqa: F401
     except ImportError as e:
-        raise ImportError('The training images need two more packages: pip install "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect"') from e
+        raise ImportError('The training images need two more packages: pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"') from e
     files = [data_file(f"{name}/{part}-{i:05d}-of-{count:05d}.parquet", data) for i in range(count)]
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "driving-action-effect" / REVISION[:8] / f"{name}-{part}"
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "driveeffect" / REVISION[:8] / f"{name}-{part}"
     if not (cache / "images.npy").is_file():
         unpack(files, cache)
     with np.load(cache / "drives.npz", allow_pickle=False) as f:
@@ -148,7 +152,7 @@ def check_wrapper(model, trained_on, data=None, moments=300, seed=1):
     return {"error": error, "error_other_actions": other, "error_no_change": still}
 
 
-def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=True):
+def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=True, test=None):
     """Action-effect ratio for the gap to the car ahead: {steps: Effect}.
 
     model needs two functions that take NumPy arrays and return NumPy arrays or PyTorch tensors:
@@ -161,9 +165,9 @@ def evaluate(model, steps=(1, 5), data=None, states=300, batch=250, progress=Tru
         latent after each step, in the space of encode. For a model that generates images, use evaluate_images.
 
     steps can be 1, 5 and 10. states below 300 gives a quick look with wider intervals. Run check_wrapper first: a wrong order or unit
-    of the actions still gives plausible effects.
+    of the actions still gives plausible effects. test: other test states than the standard ones, in the form of load_test.
     """
-    test = load_test(data)
+    test = load_test(data) if test is None else test
     known = test["steps"].tolist()
     if not set(steps) <= set(known):
         raise ValueError(f"steps must be among {known}")

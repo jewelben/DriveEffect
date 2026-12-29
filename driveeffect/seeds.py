@@ -26,10 +26,13 @@ KEPT = ("ratio", "interval", "correct_sign", "ceiling", "lowest_ceiling", "pairs
 
 
 def save(results, path, **about):
-    """Write the results of evaluate or evaluate_images as JSON. about: anything that describes the model, e.g. seed=1, trained_on="noise"."""
+    """Write the results of evaluate or evaluate_images as JSON. about: anything that describes the model, e.g. seed=1, trained_on="noise".
+
+    The versions of the tool, and of the data that it downloads, are written as well."""
     from . import __version__
+    from .simulator import DATA_VERSION
     effects = {str(k): {n: getattr(e, n) for n in KEPT} | {"verdict": e.verdict} for k, e in results.items()}
-    text = json.dumps({"driving_action_effect": __version__, "about": about, "effects": effects}, indent=1)
+    text = json.dumps({"driveeffect": __version__, "data": DATA_VERSION, "about": about, "effects": effects}, indent=1)
     Path(path).write_text(text + "\n", encoding="utf-8")
 
 

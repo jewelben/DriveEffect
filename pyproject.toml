@@ -3,9 +3,11 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "driving-action-effect"
+name = "driveeffect"
 version = "0.3.0"
 description = "Does a driving world model learn the correct effect of an action?"
+authors = [{name = "Jewel Benny"}, {name = "Romala Mishra"}]
+keywords = ["world models", "autonomous driving", "evaluation", "causal inference"]
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,8 +20,14 @@ plot = ["matplotlib"]
 images = ["pyarrow", "pillow"]
 test = ["pytest", "matplotlib", "pyarrow", "pillow"]
 
+[project.urls]
+Homepage = "https://jewelben.vercel.app/reversed-action-effects"
+Repository = "https://github.com/jewelben/DriveEffect"
+Data = "https://huggingface.co/datasets/jewelben/DriveEffect"
+Changelog = "https://github.com/jewelben/DriveEffect/blob/main/CHANGELOG.md"
+
 [tool.setuptools]
-packages = ["driving_action_effect"]
+packages = ["driveeffect"]
 
 [tool.setuptools.package-data]
-driving_action_effect = ["demo-*.csv"]
+driveeffect = ["demo-*.csv"]

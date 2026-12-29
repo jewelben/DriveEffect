@@ -1,6 +1,6 @@
 """Train a small world model that generates images, and measure whether it learned the correct effect of an action.
 
-    pip install "driving-action-effect[examples,images] @ git+https://github.com/jewelben/driving-action-effect"
+    pip install "driveeffect[examples,images] @ git+https://github.com/jewelben/DriveEffect"
     hf auth login                                                       # once, after accepting the terms of the dataset
     python train_image_model.py --data noise --images 3                 # noise on the driver's actions, visible motion
     python train_image_model.py --data expert --images 1                # normal driving, single frame
@@ -24,8 +24,8 @@ import time
 import numpy as np
 import torch
 
-from driving_action_effect import evaluate_images, measure_gap, training_images
-from driving_action_effect.image_model import ImageModel, scaled
+from driveeffect import evaluate_images, measure_gap, training_images
+from driveeffect.image_model import ImageModel, scaled
 
 BATCH, RATE, AVERAGE = 128, 3e-4, 0.999
 SENSOR = 0.12  # standard deviation of the sensor noise in the images, in the scale of the network

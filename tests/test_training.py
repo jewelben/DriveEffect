@@ -4,7 +4,7 @@ import io
 import numpy as np
 import pytest
 
-from driving_action_effect import training_images
+from driveeffect import training_images
 
 pa, pq, Image = pytest.importorskip("pyarrow"), pytest.importorskip("pyarrow.parquet"), pytest.importorskip("PIL.Image")
 

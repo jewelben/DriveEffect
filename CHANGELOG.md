@@ -2,9 +2,13 @@
 
 ## 0.3.0
 
+- New name: DriveEffect, `pip install driveeffect`
 - Models can return PyTorch tensors, also with gradients, from a GPU or in `bfloat16`
 - `check_wrapper(..., seed=2)` checks a model on the drives that it was trained on. Before, it always used those of seed 1
 - The training images are also unpacked on Windows
+- Two new examples to copy: `examples/any_model.py` for any model and any data, and `examples/latent_model.py` for models that predict latents
+- The README says how to report a result. `save` also writes the version of the data
+- `load_test(seed=2)` gives the test states with which the paper tests its models of this seed, and `evaluate(..., test=...)` uses other test states
 - The README shows when to use this tool, the dataset or the code of the paper
 
 The measurement has not changed.
@@ -23,9 +27,8 @@ The measurement, the names of the functions and the names of the files have not 
 
 ## 0.2.0
 
-- New name: `driving-action-effect`, imported as `driving_action_effect` (before: `action-effect`)
-- `python -m driving_action_effect demo`: the reversed effect in two small tables of drives, without a download
-- Data and example models are downloaded from Hugging Face when they are first needed. A folder in `data=...` or `ACTION_EFFECT_DATA` works as before
+- `python -m driveeffect demo`: the reversed effect in two small tables of drives, without a download
+- Data and example models are downloaded from Hugging Face when they are first needed. A folder in `data=...` or `DRIVEEFFECT_DATA` works as before
 - `save`, `load`: results as JSON. `plot`: imagined against true change
 - `over_seeds`: mean and interval over models trained with different seeds. `compare_with_paper`: the same in a table with the models of the paper
 - Two example models that generate images, and `batch` in `evaluate_images` to test many states at once

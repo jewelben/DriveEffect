@@ -22,7 +22,7 @@ def plot(results, path=None, quantity="gap", unit="m", step_seconds=0.5):
     try:
         from matplotlib.figure import Figure
     except ImportError as e:
-        raise ImportError('The figure needs matplotlib: pip install "driving-action-effect[plot] @ git+https://github.com/jewelben/driving-action-effect"') from e
+        raise ImportError('The figure needs matplotlib: pip install "driveeffect[plot] @ git+https://github.com/jewelben/DriveEffect"') from e
     results = results if isinstance(results, dict) else {None: results}
     if any(e.points is None for e in results.values()):
         raise ValueError("Results from a file have no points. Draw the figure from the result of evaluate itself")

@@ -1,0 +1,29 @@
+name: publish
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install build twine
+      - run: python .github/build_for_pypi.py "$GITHUB_REF_NAME"
+      - run: twine check --strict dist/*
+      - run: pip install dist/*.whl && cd / && python -m driveeffect demo
+      - uses: actions/upload-artifact@v5
+        with: {name: dist, path: dist}
+  publish:  # PyPI trusts this workflow, so no password is needed
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with: {name: dist, path: dist}
+      - uses: pypa/gh-action-pypi-publish@release/v1

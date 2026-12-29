@@ -1,13 +1,13 @@
-"""The gap measured in images. The first tests draw their own images, the others need the data in a folder (ACTION_EFFECT_DATA)."""
+"""The gap measured in images. The first tests draw their own images, the others need the data in a folder (DRIVEEFFECT_DATA)."""
 import os
 
 import numpy as np
 import pytest
 
-from driving_action_effect import evaluate_images, images, load_test, measure_gap
-from driving_action_effect.images import EGO, compared, followed
+from driveeffect import evaluate_images, images, load_test, measure_gap
+from driveeffect.images import EGO, compared, followed
 
-DATA = bool(os.environ.get("ACTION_EFFECT_DATA"))
+DATA = bool(os.environ.get("DRIVEEFFECT_DATA"))
 
 
 def drawn(gap, lane=1, ahead=True):
@@ -98,7 +98,7 @@ def test_states_in_batches_give_the_same(monkeypatch, alternatives):
 
 def test_image_model_uses_the_same_noise_for_all_actions():
     torch = pytest.importorskip("torch")
-    from driving_action_effect.image_model import ImageModel
+    from driveeffect.image_model import ImageModel
     torch.manual_seed(0)
     model = ImageModel(3, 3, widths=(8, 16, 32), blocks=1).eval()
     for name, weight in model.named_parameters():

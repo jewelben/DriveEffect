@@ -7,9 +7,9 @@ import types
 import numpy as np
 import pytest
 
-from driving_action_effect import PAPER, action_effect_ratio, compare_with_paper, load, over_seeds, plot, save
-from driving_action_effect.plot import CORRECT, OPEN, WRONG, sign_color
-from driving_action_effect.simulator import REPOSITORY, data_file
+from driveeffect import PAPER, action_effect_ratio, compare_with_paper, load, over_seeds, plot, save
+from driveeffect.plot import CORRECT, OPEN, WRONG, sign_color
+from driveeffect.simulator import REPOSITORY, data_file
 
 
 def results(scale, noise=0.3, seed=0):
@@ -78,9 +78,9 @@ def test_colors_of_the_figure():
 def test_a_folder_is_used_and_never_filled(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "huggingface_hub", None)  # any import would fail
     (tmp_path / "test.npz").touch()
-    monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
+    monkeypatch.delenv("DRIVEEFFECT_DATA", raising=False)
     assert data_file("test.npz", tmp_path) == tmp_path / "test.npz"
-    monkeypatch.setenv("ACTION_EFFECT_DATA", str(tmp_path))
+    monkeypatch.setenv("DRIVEEFFECT_DATA", str(tmp_path))
     assert data_file("test.npz") == tmp_path / "test.npz"
     with pytest.raises(FileNotFoundError, match="downloaded automatically"):
         data_file("models/x.safetensors")
@@ -91,7 +91,7 @@ def test_only_the_named_file_is_downloaded(tmp_path, monkeypatch, capsys):
     fake = types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=lambda **k: asked.append(k) or str(tmp_path / "test.npz"))
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake)
     monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(RepositoryNotFoundError=KeyError))
-    monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
+    monkeypatch.delenv("DRIVEEFFECT_DATA", raising=False)
     monkeypatch.chdir(tmp_path)
     assert data_file("test.npz") == tmp_path / "test.npz"
     assert [(k["repo_id"], k["filename"], k["repo_type"], len(k["revision"])) for k in asked] == [(REPOSITORY, "test.npz", "dataset", 40)]
@@ -106,22 +106,22 @@ def test_missing_access_says_what_to_do(tmp_path, monkeypatch):
         raise Gated
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(try_to_load_from_cache=lambda **k: None, hf_hub_download=refuse))
     monkeypatch.setitem(sys.modules, "huggingface_hub.errors", types.SimpleNamespace(RepositoryNotFoundError=Gated))
-    monkeypatch.delenv("ACTION_EFFECT_DATA", raising=False)
+    monkeypatch.delenv("DRIVEEFFECT_DATA", raising=False)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(PermissionError, match="hf auth login"):
         data_file("test.npz")
 
 
 def test_demo_shows_the_effect_without_data(tmp_path):
-    text = subprocess.run([sys.executable, "-m", "driving_action_effect", "demo"], capture_output=True, text=True, check=True, cwd=tmp_path,
-                          env={**__import__("os").environ, "ACTION_EFFECT_DATA": ""}).stdout
+    text = subprocess.run([sys.executable, "-m", "driveeffect", "demo"], capture_output=True, text=True, check=True, cwd=tmp_path,
+                          env={**__import__("os").environ, "DRIVEEFFECT_DATA": ""}).stdout
     assert [line.split("]")[-1].strip() for line in text.splitlines() if " frame" in line and "[" in line] == ["reversed", "no clear sign", "reversed", "correct sign"]
 
 
 def table(tmp_path, text, *options):
     file = tmp_path / "drives.csv"
     file.write_text(text)
-    r = subprocess.run([sys.executable, "-W", "ignore", "-m", "driving_action_effect", "dataset", str(file), *options], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-W", "ignore", "-m", "driveeffect", "dataset", str(file), *options], capture_output=True, text=True)
     assert "Traceback" not in r.stderr
     return r
 
@@ -137,8 +137,8 @@ def test_the_table_check_says_what_is_wrong(tmp_path):
 
 def test_the_limits_of_the_table_check_can_be_changed(tmp_path):
     from pathlib import Path
-    import driving_action_effect
-    text = (Path(driving_action_effect.__file__).parent / "demo-expert.csv").read_text()
+    import driveeffect
+    text = (Path(driveeffect.__file__).parent / "demo-expert.csv").read_text()
     few, all_ = (table(tmp_path, text, "--farthest", x) for x in ("20", "200"))
     assert "beyond 20 m" in few.stdout and few.stdout != all_.stdout and "1 is correct, below 0 reversed" in all_.stdout
 
