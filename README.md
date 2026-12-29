@@ -1,6 +1,6 @@
 # driving-action-effect
 
-![Problem: a world model trained on an expert driver imagines that braking harder moves the car forward. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](docs/teaser.png)
+![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](docs/teaser.png)
 
 **Does your driving world model know that braking opens the gap to the car ahead?**
 
