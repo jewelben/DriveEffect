@@ -95,7 +95,7 @@ def compared(true, read, drive, steps):
     ok, true = np.isfinite(each), true[:, 1:] - true[:, :1]
     enough, pairs = ok.mean(-1) >= 0.5, np.isfinite(true)
     if not (enough & pairs).any():
-        raise ValueError("No car ahead was found in the generated images. They need gray values from 0 to 255, as in the training images")
+        raise ValueError("No car ahead was found in the generated images. They need gray values from 0 to 255, as in the training images. A model after very few training steps also gives this error")
     change = np.where(ok, each, 0).sum(-1) / np.maximum(ok.sum(-1), 1)
     effect = action_effect_ratio(np.where(enough, true, np.nan), change, drive=drive, steps=steps)
     return replace(effect, measurable=float((enough & pairs).sum() / pairs.sum()))
