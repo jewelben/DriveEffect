@@ -148,7 +148,7 @@ The tool downloads the files that it needs by itself.
 
 ```bibtex
 @misc{benny2027driveeffect,
-  author = {Benny, Jewel and Mishra, Romala},
+  author = {Benny, Jewel},
   title  = {Reversed Action Effects in Driving World Models},
   year   = {2027}
 }

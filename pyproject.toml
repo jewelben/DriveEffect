@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "driveeffect"
 version = "0.3.0"
 description = "Does a driving world model learn the correct effect of an action?"
-authors = [{name = "Jewel Benny"}, {name = "Romala Mishra"}]
+authors = [{name = "Jewel Benny"}]
 keywords = ["world models", "autonomous driving", "evaluation", "causal inference"]
 readme = "README.md"
 requires-python = ">=3.10"
