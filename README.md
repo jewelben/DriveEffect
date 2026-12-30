@@ -1,5 +1,7 @@
 # DriveEffect
 
+[Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool](https://github.com/jewelben/DriveEffect) · [Code](https://github.com/jewelben/reversed-action-effects) · [Data](https://huggingface.co/datasets/jewelben/DriveEffect)
+
 ![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](docs/teaser.png)
 
 **Does your driving world model know that braking opens the gap to the car ahead?**
@@ -10,13 +12,13 @@ together with a shrinking gap. A model that cannot see the closing speed then im
 The prediction error on expert driving does not reveal this. After one step in our simulator, it was about four times lower for our models with the reversed effect than for those trained with noise.
 
 This tool measures the **action-effect ratio (AER)**: the effect of an action that the model imagines, divided by the true effect.
-**1** is correct, **0** means that the model learns no effect on average, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models* ([project page](https://jewelben.vercel.app/reversed-action-effects)).
+**1** is correct, **0** means that the model learns no effect on average, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models*.
 
 | To … | use |
 |---|---|
 | test your own world model, or check a dataset before training | **the tool, this repository** |
-| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) |
 | repeat the results of the paper | [the code of the paper](https://github.com/jewelben/reversed-action-effects) |
+| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) |
 
 ## Try it
 

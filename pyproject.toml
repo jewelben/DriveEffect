@@ -23,6 +23,7 @@ test = ["pytest", "matplotlib", "pyarrow", "pillow"]
 [project.urls]
 Homepage = "https://jewelben.vercel.app/reversed-action-effects"
 Repository = "https://github.com/jewelben/DriveEffect"
+Code = "https://github.com/jewelben/reversed-action-effects"
 Data = "https://huggingface.co/datasets/jewelben/DriveEffect"
 Changelog = "https://github.com/jewelben/DriveEffect/blob/main/CHANGELOG.md"
 
