@@ -35,7 +35,7 @@ def judged(value, interval, ceiling, lowest_ceiling, measurable):
 
 @dataclass(frozen=True)
 class Effect:
-    """ratio is 1 for a correct model, 0 for a model that ignores the action, and negative for a reversed effect."""
+    """ratio is 1 for a correct model, 0 for a model that learns no effect on average, and negative for a reversed effect."""
     ratio: float
     interval: tuple          # 95%, over drives
     correct_sign: float      # share of the changed actions for which the imagined change has the sign of the true one

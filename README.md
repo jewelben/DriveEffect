@@ -7,8 +7,10 @@
 World models trained on expert driving can learn the opposite. An expert brakes when the gap is closing, so in the data braking goes
 together with a shrinking gap. A model that cannot see the closing speed then imagines that braking *causes* the gap to shrink.
 
+The prediction error on expert driving does not reveal this. After one step in our simulator, it was about four times lower for our models with the reversed effect than for those trained with noise.
+
 This tool measures the **action-effect ratio (AER)**: the effect of an action that the model imagines, divided by the true effect.
-**1** is correct, **0** means that the model ignores the action, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models* ([project page](https://jewelben.vercel.app/reversed-action-effects)).
+**1** is correct, **0** means that the model learns no effect on average, and **below 0** the effect is reversed. It accompanies the paper *Reversed Action Effects in Driving World Models* ([project page](https://jewelben.vercel.app/reversed-action-effects)).
 
 | To … | use |
 |---|---|
@@ -101,7 +103,7 @@ and over eight for those that predict latents from a single frame:
 | expert with noise | three frames | +0.37 ± 0.13 | +0.17 ± 0.03 | +0.99 ± 0.02 | +0.78 ± 0.02 |
 | expert with noise | three frames + actions | **+0.58 ± 0.13** | **+0.62 ± 0.04** | **+1.05 ± 0.01** | **+1.01 ± 0.00** |
 
-A negative value is the wrong sign. Noise and visible motion together correct it for both types of model. The model that generates images also learns the correct sign from motion alone, but only because of
+A negative value is the wrong sign. With "+ actions", the model also sees the previous actions. Noise and visible motion together correct it for both types of model. The model that generates images also learns the correct sign from motion alone, but only because of
 other cars, to which the expert hardly reacts. With images of only the car ahead, its effect is reversed as well (−8.6 after 0.5 s).
 
 The models behind these rows are in the [dataset](https://huggingface.co/datasets/jewelben/DriveEffect#models-of-table-1), and the [code of the paper](https://github.com/jewelben/reversed-action-effects) tests them.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1, not released yet
+
+- The README and the description of `Effect` say more exactly what a ratio of 0 means: the model learns no effect on average. It can still react to single actions
+- The README says why the effect has to be measured: the prediction error on expert driving does not reveal a reversed effect
+
+The measurement and the data have not changed.
+
 ## 0.3.0
 
 - New name: DriveEffect, `import driveeffect`

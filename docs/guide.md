@@ -157,7 +157,7 @@ it does not work for camera images.
 | expert | three frames + actions | −15.38 | −2.82 |
 | expert with noise | three frames + actions | **+0.57** | **+0.58** |
 
-The intervals of this tool cover the test drives of a single model.
+With "+ actions", the model also sees the previous actions. The intervals of this tool cover the test drives of a single model.
 
 Two more examples generate images: `python -m driveeffect examples image-noise-three-frames image-expert-one-frame --device cuda`. With all 300 states and 8 images per action,
 each took about 20 minutes on an RTX PRO 5000 that it shared with another job. `--states 60` gives a first impression.
@@ -207,7 +207,7 @@ so that single images can be read quickly. To keep them elsewhere, set `XDG_CACH
 
 `expert` has little variation in the actions (standard deviation of the acceleration 0.38 m/s² over `transitions`). In `noise`, strong noise is added to the actions while driving
 (2.06 m/s² in total). Over all rows it is 0.65 and 2.11 m/s², since the driver often brakes hard in the first second. Nobody would drive like this on a real road.
-A few drives of `noise` are not enough: in our simulator, the effect of our models that predict latents (three frames and previous actions) is still reversed after one step when half of the drives contain it.
+A few drives of `noise` are not enough: in our simulator, the effect of our models that predict latents (three frames and previous actions) is still reversed after one step when 50% of the drives contain it.
 Noise of 0.86 m/s² in every drive is enough, 0.43 m/s² is not. If you mix `expert` and `noise`, report the share.
 
 ### Test states
