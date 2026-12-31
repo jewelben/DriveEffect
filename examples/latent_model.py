@@ -2,8 +2,15 @@
 
     pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"
     hf auth login                                      # once, after accepting the terms of the dataset
-    python latent_model.py --data noise                # noise on the actions of the expert
+    python latent_model.py --data noise --seeds 1      # a first try: downloads 1.3 GB, and unpacks the images to 1.7 GB
+    python latent_model.py --data noise                # noise on the actions of the expert, three seeds: 3.2 GB, and 5 GB
     python latent_model.py --data expert               # normal driving
+
+The first try takes a few minutes, mostly for the download, and prints:
+
+    seed 1, errors of one step on the training drives: {'error': 1.03, 'error_other_actions': 1.09, 'error_no_change': 1.43}
+      after 0.5 s: AER 0.91 [0.90, 0.93], ceiling 0.99: correct sign
+      after 2.5 s: AER 0.88 [0.88, 0.88], ceiling 1.00: correct sign
 
 It runs as it is, on a CPU, with a very simple MyModel: its latent is the gap to the car ahead that it finds in the image, and a linear regression
 imagines the next one. For a model that generates images, start from train_image_model.py.
@@ -69,6 +76,8 @@ def main():
         save(results[-1], f"my-model-{a.data}-{seed}.json", trained_on=a.data, seed=seed)
     if len(results) > 1:
         print(compare_with_paper(results, name=f"my model, {a.data}", images="three frames + actions"))
+    else:
+        print("The table with the models of the paper needs at least two seeds, for example --seeds 1 2 3")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ pip install git+https://github.com/jewelben/DriveEffect
 python -m driveeffect demo
 ```
 
-This takes a few seconds and needs no download and no GPU. It fits a simple regression to two small tables of drives, once for an expert and once for the same expert with noise on the actions:
+This takes a few seconds and needs no download and no GPU. It fits a simple regression to two small tables of drives, once for an expert and once for the same expert with noise on the actions. Among other lines, it prints:
 
 ```
 Drives of an expert, who brakes when the gap to the car ahead closes:
@@ -48,8 +48,14 @@ The notebook [`examples/quickstart.ipynb`](examples/quickstart.ipynb) goes one s
 | Your model | Copy this file and replace the model in it |
 |---|---|
 | any model, trained on any driving data | [`examples/any_model.py`](examples/any_model.py), runs in a second without data |
-| predicts latents, trained on our drives | [`examples/latent_model.py`](examples/latent_model.py), runs on a CPU |
+| predicts latents, trained on our drives | [`examples/latent_model.py`](examples/latent_model.py), runs on a CPU. Downloads 1.3 GB for one seed, 3.2 GB for all three |
 | generates images, trained on our drives | [`examples/train_image_model.py`](examples/train_image_model.py), needs a GPU |
+
+The examples are not part of the installed package. This downloads one of them (in PowerShell, write `curl.exe`):
+
+```bash
+curl -O https://raw.githubusercontent.com/jewelben/DriveEffect/main/examples/any_model.py
+```
 
 ### Trained on any driving data
 
@@ -129,6 +135,8 @@ print(compare_with_paper(["mine-1.json", "mine-2.json", "mine-3.json"], name="my
 This prints the results of the paper with your method in the last row. An effect is not interpreted if the gap can't be read accurately enough from the model, and the table says so.
 
 ## Install
+
+Python 3.10 or newer, on Linux, Windows or macOS.
 
 ```bash
 pip install git+https://github.com/jewelben/DriveEffect                                          # NumPy, SciPy and scikit-learn

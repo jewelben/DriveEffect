@@ -4,6 +4,9 @@
 
 - The README and the description of `Effect` say more exactly what a ratio of 0 means: the model learns no effect on average. It can still react to single actions
 - The README says why the effect has to be measured: the prediction error on expert driving does not reveal a reversed effect
+- The README says how to download the examples, how large their data are, and which versions of Python work
+- `examples/latent_model.py` shows its expected output, and says that the comparison with the paper needs at least two seeds
+- The guide says how far apart the errors of `check_wrapper` are for a model that uses the action, and for one that does not
 
 The measurement and the data have not changed.
 

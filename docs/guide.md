@@ -95,6 +95,8 @@ way than in training, `evaluate` still gives plausible effects. `check_wrapper` 
   does not reach your model, or the model has not learned to use it yet. If it is smaller, the actions probably arrive in a wrong form, e.g. swapped.
 
 A warning is printed if `error` is not below `error_no_change`, if the first two are exactly equal, or if `error_other_actions` is smaller. Compare them yourself if they are close.
+In `examples/latent_model.py`, `error_other_actions` is 40 to 75% larger than `error` on `expert`, and 1 to 15% larger on `noise`, depending on the seed. When we trained the same model with the actions of other
+moments, so that it could not learn their effect, the two differed by less than 0.5%. A difference below 1% therefore does not show that your model uses the action.
 
 | Mistake in our examples with three frames | Error, compared with the correct wrapper |
 |---|---|
@@ -246,7 +248,7 @@ in the paper, this was often not the case. Errors in the recorded positions can 
 ## Data
 
 Everything is in the dataset [`jewelben/DriveEffect`](https://huggingface.co/datasets/jewelben/DriveEffect) on Hugging Face. Accept the terms there once (license CC BY-NC 4.0,
-non-commercial use only, and please cite the paper), with a free account, and log in with `hf auth login`. The tool then downloads the files that it needs by itself. To get them by hand:
+non-commercial use only, and please cite the paper), with a free account, and log in with `hf auth login`. The tool then downloads the files that it needs by itself. On Windows, Hugging Face may print a warning about symlinks, which only means that its cache can take more space. To get the files by hand:
 
 ```bash
 pip install huggingface_hub
