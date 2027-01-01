@@ -1,6 +1,6 @@
 """Measure the action-effect ratio of any driving world model, trained on any data. Copy this file and replace the three parts marked REPLACE.
 
-    pip install git+https://github.com/jewelben/DriveEffect
+    pip install driveeffect
     python any_model.py
 
 It runs in a second, without data or a GPU, since the models and the images below are made up: an image is one row of pixels along the lane, and a

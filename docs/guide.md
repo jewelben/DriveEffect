@@ -188,7 +188,7 @@ with wider intervals.
 ### Training images
 
 ```bash
-pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"
+pip install "driveeffect[images]"
 ```
 
 `training_images(name, seed=1)` returns a dictionary for `expert` or `noise`. `split="validation"` gives 100 other drives that none of our models was trained on.

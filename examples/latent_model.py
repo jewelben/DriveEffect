@@ -1,6 +1,6 @@
 """Train a model that predicts latents on our drives, test it, and print it next to the models of the paper. Copy this file and replace MyModel.
 
-    pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"
+    pip install "driveeffect[images]"
     hf auth login                                      # once, after accepting the terms of the dataset
     python latent_model.py --data noise --seeds 1      # a first try: downloads 1.3 GB, and unpacks the images to 1.7 GB
     python latent_model.py --data noise                # noise on the actions of the expert, three seeds: 3.2 GB, and 5 GB

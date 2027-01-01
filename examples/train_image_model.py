@@ -1,6 +1,6 @@
 """Train a small world model that generates images, and measure whether it learned the correct effect of an action.
 
-    pip install "driveeffect[examples,images] @ git+https://github.com/jewelben/DriveEffect"
+    pip install "driveeffect[examples,images]"
     hf auth login                                                       # once, after accepting the terms of the dataset
     python train_image_model.py --data noise --images 3                 # noise on the driver's actions, visible motion
     python train_image_model.py --data expert --images 1                # normal driving, single frame

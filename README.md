@@ -23,7 +23,7 @@ This tool measures the **action-effect ratio (AER)**: the effect of an action th
 ## Try it
 
 ```bash
-pip install git+https://github.com/jewelben/DriveEffect
+pip install driveeffect
 python -m driveeffect demo
 ```
 
@@ -139,8 +139,8 @@ This prints the results of the paper with your method in the last row. An effect
 Python 3.10 or newer, on Linux, Windows or macOS.
 
 ```bash
-pip install git+https://github.com/jewelben/DriveEffect                                          # NumPy, SciPy and scikit-learn
-pip install "driveeffect[images,examples,plot] @ git+https://github.com/jewelben/DriveEffect"  # training images, PyTorch, figures
+pip install driveeffect                          # NumPy, SciPy and scikit-learn
+pip install "driveeffect[images,examples,plot]"  # training images, PyTorch, figures
 ```
 
 The data need a free Hugging Face account. Accept the terms once on the [dataset page](https://huggingface.co/datasets/jewelben/DriveEffect), then log in with `hf auth login`.
