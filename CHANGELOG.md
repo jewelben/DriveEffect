@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.3.1, not released yet
+## 0.3.1
 
+- On PyPI: `pip install driveeffect`
+- The paper is on arXiv, and the citation has its number
 - The README and the description of `Effect` say more exactly what a ratio of 0 means: the model learns no effect on average. It can still react to single actions
 - The README says why the effect has to be measured: the prediction error on expert driving does not reveal a reversed effect
 - The README says how to download the examples, how large their data are, and which versions of Python work

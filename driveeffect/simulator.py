@@ -106,7 +106,7 @@ def training_images(name, seed=1, split="train", data=None):
         import PIL.Image  # noqa: F401
         import pyarrow.parquet  # noqa: F401
     except ImportError as e:
-        raise ImportError('The training images need two more packages: pip install "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect"') from e
+        raise ImportError('The training images need two more packages: pip install "driveeffect[images]"') from e
     files = [data_file(f"{name}/{part}-{i:05d}-of-{count:05d}.parquet", data) for i in range(count)]
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "driveeffect" / REVISION[:8] / f"{name}-{part}"
     if not (cache / "images.npy").is_file():
