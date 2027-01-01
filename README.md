@@ -149,7 +149,7 @@ The tool downloads the files that it needs by itself.
 ## What this tool does not tell you
 
 - It measures the effect of the ego car's actions on the gap to the car ahead, over 0.5 to 5 s. A good value says nothing about other effects.
-- A correct effect does not make a model safe to plan with. In the paper, the planner still crashed in 47% of the starts with the model that predicts latents, was trained with noise and sees three frames and the previous actions.
+- Models with a more accurate effect also keep the gap to the car ahead better in planning, on recorded highD drives and in our simulator ([all values](https://github.com/jewelben/reversed-action-effects/blob/main/results/README.md#planning)). However, a correct effect does not make a model safe to plan with: for a goal of 35 m, the planner still crashed in 47% of the starts with the model that predicts latents, was trained with noise and sees three frames and the previous actions, since it is inaccurate for short gaps.
 - `true_gap_change` assumes that the car ahead does not react to the car behind it.
 
 ## Citation
